@@ -48,7 +48,9 @@ oder dein **MatBill**-Server.
   Ohne MatCloud öffnet sich die Mail fertig in deinem Mailprogramm.
 - **Sicherung nach MatCloud**: die ganze Ablage als ZIP in dein MatCloud-Konto, auf Knopfdruck oder täglich; zurückgeholt wird auf
   jedem deiner Computer in einen leeren Ordner, als neue Ablage.
-- **Desktop wie gewohnt**: Infobereich / Menüleiste (Neue Rechnung, Ausgabe erfassen, Bibliothek wechseln), Autostart, eigenes Setup,
+- **Desktop wie gewohnt**: ein normales Programm – Schließen beendet es; mit **Anwendung ins Tray minimieren** (Einstellungen › Allgemein, auch
+  beim Installieren gefragt, aus als Standard) läuft MatBill nach dem Schließen im Infobereich / in der Menüleiste weiter (Neue Rechnung, Ausgabe
+  erfassen, Bibliothek wechseln) und steht auf dem Mac nur bei offenem Fenster im Dock; Autostart (aus als Standard), eigenes Setup,
   **Updates** (Prüfen und Installieren, auf Wunsch vollautomatisch), hell und dunkel, Richtlinien für Administratoren.
 
 | | |
