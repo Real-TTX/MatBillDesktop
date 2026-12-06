@@ -4,7 +4,8 @@ Guidance for working in this repository. Keep it in sync with the code: update i
 
 ## What MatBill is
 
-An **invoicing app** for **Windows and macOS** (desktop app with a window and a tray / menu bar icon) – the desktop sister of MatBill
+An **invoicing app** for **Windows and macOS** (desktop app with a window; a tray / menu bar icon only with "Anwendung ins Tray minimieren",
+off by default) – the desktop sister of MatBill
 (`../MatBill`): invoices, quotes and cancellation invoices with ZUGFeRD / XRechnung, payments, series, expenses with receipts, customers,
 products, the company, an export for the tax advisor. A **library** is a folder of human-readable files – every record a JSON file named
 after what it is, the PDF beside it – with `.thixbill/` (manifest, journals per device, number claims, trash): [docs/FORMAT.md](docs/FORMAT.md).
@@ -19,6 +20,9 @@ document code as MatBill (`InvoicePdf`, `EInvoice` are ports of MatBill's `Servi
 MatBill's domain package `MatBill.Domain` (namespace `MatBill.Domain.Billing`, GitHub Packages, `MatBillDomainVersion` in Directory.Build.props, MatDesign
 docs/DOMAIN-PACKAGES.md): change them in MatBill; the paper and the e-invoice: change both). The scaffolding (setup, updates, autostart, tray,
 self test, snapshots, CI) came from MatPhoto (ThixSync); the app follows MatDesign's rules DESK, TRAY, SETUP.
+
+Tray-Standard (entschieden 13.12.2026): "Anwendung ins Tray minimieren" off, autostart off (new installations; a settings.json without
+the value reads it as off, an autostart already set up stays).
 
 ## Build / run / test
 
@@ -39,7 +43,8 @@ self test, snapshots, CI) came from MatPhoto (ThixSync); the app follows MatDesi
     `MATBILL_TEST_CLOUD=<address>|<user>|<password>` and `MATBILL_TEST_MAILPIT=<address>`: mail and backup against a real THROWAWAY MatCloud with Mailpit.
   - `tests/MatBill.UiTests`: the UI rendered headless (`WindowTests`: first start, an invoice written, previewed, issued and paid in parts,
     cancelling with a reason, a customer form, receipts becoming expenses, the company page with patterns and the sample paper, the menu with the
-    years and the keys, the overview, a read-only library, every page light/dark, About from the version, no colour of its own; every test ends
+    years and the keys, the overview, a read-only library, every page light/dark, About from the version, no colour of its own, "Anwendung ins Tray
+    minimieren" off by default and turned on and off again, the setup's options; every test ends
     with no exception a handler threw on the dispatcher – `TestApp.LateErrors`), `TitleBarTests`, `LibrarySignInTests` (the MatBill form signs in
     in the browser: code card, MatBill's page opened, the key taken; „In MatBill öffnen“ of the list and the form opens MatBill's web UI), `OpenInMatBillTests` (the item pages of a MatBill
     library against `FakeMatBill`, linked from MatBill.Tests: a customer and an invoice open `/Open/<kind>/<id>`; none for a new item or a folder library).
@@ -58,7 +63,8 @@ self test, snapshots, CI) came from MatPhoto (ThixSync); the app follows MatDesi
 - Icons: `cd tools && npm install && node logo.js && node render-icons.js` renders `branding/*.svg` into `branding/png` and `src/MatBill/Assets`
   (accent `#1D4ED8`, MatBill's blue, Matthix.Apps docs/ICONS.md). render-icons.js uses Playwright's headless shell, never Edge with a fresh profile.
 - `MATBILL_DATA_DIR=<folder>` runs an own instance with its own data (and its own device id: a second "computer").
-- `scripts/package-macos.sh` builds `MatBill.app`, the update zip and the dmg.
+- `scripts/package-macos.sh` builds `MatBill.app`, the update zip and the dmg. Whether the app shows in the Dock is not in Info.plist:
+  "Anwendung ins Tray minimieren" decides at run time (`TrayBehavior`).
 
 ## Map
 
@@ -108,7 +114,14 @@ src/MatBill           the app (Avalonia): App (start, single instance, setup, tr
                        totals), PaperView (the pages of a PDF as pictures), BillCells (money, dates, state pills), PageActions (run with the message at
                        its field), PageFrame, EntryList, DataTable, ListToolbar, Pager, ActionBar, FormFields, StatePill/StatTile, …), Dialogs/
                        (ChooseDialog, ConfirmDialog, AskTextDialog, MailDialog (Per Mail senden: An, Kopie, Betreff, Text, the way), FilePicker,
-                       FolderPicker), Tray/, Setup/, SelfTest, Snapshot; SettingsPage › MatCloud › Sicherung nach MatCloud (daily, now, restore)
+                       FolderPicker), Tray/, Setup/, SelfTest, Snapshot; SettingsPage › MatCloud › Sicherung nach MatCloud (daily, now, restore),
+                       TrayBehavior ("Anwendung ins Tray minimieren": AppSettings.MinimizeToTray, installer.json `minimizeToTray` – off by default,
+                       autostart off too: an ordinary program –, `--minimize-to-tray=yes|no`, the setup's option "tray", Einstellungen › Allgemein; on –
+                       the tray icon, the X hides the window, a start in the background stays hidden, macOS: in the Dock only while the window is open
+                       (NSApplication activation policy, objc) –; off – no tray icon, closing ends MatBill like "Beenden" (MainWindow.ExitRequested →
+                       App.ExitApplication), every start shows the window – also the restart after an update –, an ordinary Dock app; ApplyTrayIcon on
+                       SettingsService.Changed – the TrayIcon object stays, notifications are MatNotification windows. The same option in every Thix app,
+                       ThixLauncher asks it)
 tests/                 MatBill.Tests (FakeCloud, FakeMatBill), MatBill.UiTests
 docs/                  FORMAT.md, MATBILL-API.md, images/ (snapshots)
 ```
