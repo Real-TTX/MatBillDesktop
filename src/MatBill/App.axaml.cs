@@ -102,7 +102,7 @@ public partial class App : Application
         if (await Task.Run(() => CloudSyncService.ConnectFromLauncherAsync()) is { } account)
         {
             Ui.Post(() => _trayIcon?.ShowNotification("Mit der MatCloud verbunden",
-                $"MatBill gleicht deine Bibliotheken jetzt mit der ThixCloud ab (Konto {account}, angemeldet von ThixLauncher)."));
+                $"MatBill gleicht deine Bibliotheken jetzt mit der MatCloud ab (Konto {account}, angemeldet von ThixLauncher)."));
         }
     }
 

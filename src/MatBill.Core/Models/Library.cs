@@ -13,7 +13,7 @@ public enum LibraryKind
     MatBill = 2,
 
     /// <summary>
-    /// A folder on this computer that the ThixCloud keeps the same on every device of the account: one works locally (also offline), every file goes to the
+    /// A folder on this computer that the MatCloud keeps the same on every device of the account: one works locally (also offline), every file goes to the
     /// cloud and comes down on the other devices.
     /// </summary>
     Cloud = 3,
@@ -22,7 +22,7 @@ public enum LibraryKind
 /// <summary>
 /// A library: the place where the invoices, quotes, expenses, customers and products of a company live as human readable files
 /// (<c>Rechnungen/2026/RE-2026-0001 Beispiel GmbH.json</c> + <c>.pdf</c>) with the library's own data in <c>.thixbill/</c> beside them (docs/FORMAT.md).
-/// Every computer that opens the same place sees the same library; the definition travels through the ThixCloud (without the password, which stays
+/// Every computer that opens the same place sees the same library; the definition travels through the MatCloud (without the password, which stays
 /// protected on each computer).
 /// </summary>
 public sealed record Library

@@ -77,7 +77,7 @@ history of a record (the tab "Verlauf"). The files are the truth; the journal on
 
 ## Cloud libraries
 
-A cloud library is such a folder on this computer; ThixCloud (MatCloud's general sync, app `bill`) keeps it the same on every device of the account:
+A cloud library is such a folder on this computer; MatCloud (its general sync, app `bill`) keeps it the same on every device of the account:
 collection `files`, key `<library id>/<path>`, data the file in base64, ContentHash its SHA-256. The last writer wins (by the time of the file). The
 trash travels not; a file larger than one item (about 1.4 MB) stays on its computer and the status says so. A folder without its `.thixbill/library.json`
 sends nothing – above all no deletions. What this computer sent or took is in `mirror.json` beside its index, never in the library.

@@ -37,7 +37,7 @@
               </Grid>
             </Border>
             <TextBlock TextWrapping="Wrap" LineHeight="21"
-                       Text="MatBill Desktop ist MatBill für Windows und macOS: Es schreibt Rechnungen, Angebote und Stornorechnungen (mit E-Rechnung nach ZUGFeRD und XRechnung), führt Serien, Zahlungen und Ausgaben mit Belegen – ohne Datenbank, die nur ein Computer lesen kann: Jede Rechnung ist eine lesbare JSON-Datei mit ihrem PDF daneben, sortiert nach Jahren. Eine Bibliothek kann ein Ordner auf diesem Computer sein, eine Freigabe auf der NAS (mehrere Computer sehen dieselbe Ablage), eine Cloud-Bibliothek, die die ThixCloud auf allen Geräten gleich hält, oder ein MatBill-Server." />
+                       Text="MatBill Desktop ist MatBill für Windows und macOS: Es schreibt Rechnungen, Angebote und Stornorechnungen (mit E-Rechnung nach ZUGFeRD und XRechnung), führt Serien, Zahlungen und Ausgaben mit Belegen – ohne Datenbank, die nur ein Computer lesen kann: Jede Rechnung ist eine lesbare JSON-Datei mit ihrem PDF daneben, sortiert nach Jahren. Eine Bibliothek kann ein Ordner auf diesem Computer sein, eine Freigabe auf der NAS (mehrere Computer sehen dieselbe Ablage), eine Cloud-Bibliothek, die die MatCloud auf allen Geräten gleich hält, oder ein MatBill-Server." />
             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
               <TextBlock Text="Kanal" Theme="{StaticResource MatText.Muted}" Margin="0,3,24,3" />
               <TextBlock Grid.Column="1" x:Name="ChannelText" Margin="0,3" />

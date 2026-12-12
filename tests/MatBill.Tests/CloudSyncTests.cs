@@ -5,7 +5,7 @@ using MatBill.Core.Models;
 namespace MatBill.Tests;
 
 /// <summary>
-/// ThixCloud (MatCloud, app "bill"): the libraries of one computer appear on the other – never a password or an API key –, a deletion is a tombstone, and a
+/// MatCloud (app "bill"): the libraries of one computer appear on the other – never a password or an API key –, a deletion is a tombstone, and a
 /// cloud library carries every file of it to the other device, where it is a readable library of its own. Against <see cref="FakeCloud"/>.
 /// </summary>
 public sealed class CloudSyncTests : IDisposable

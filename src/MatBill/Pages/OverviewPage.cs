@@ -124,7 +124,7 @@ public sealed class OverviewPage : UserControl
         _todo.Children.Clear();
         if (LibraryService.Current is null)
         {
-            _todo.Children.Add(TodoRow("database", "Lege eine Bibliothek an – einen Ordner, eine Freigabe der NAS, die ThixCloud oder MatBill.", "Bibliothek anlegen", () => Ui.MainOf(this)?.ShowLibraryForm(null)));
+            _todo.Children.Add(TodoRow("database", "Lege eine Bibliothek an – einen Ordner, eine Freigabe der NAS, die MatCloud oder MatBill.", "Bibliothek anlegen", () => Ui.MainOf(this)?.ShowLibraryForm(null)));
             return;
         }
 

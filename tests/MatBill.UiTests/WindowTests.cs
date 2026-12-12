@@ -26,7 +26,7 @@ public sealed class WindowTests : IDisposable
     {
         var window = await TestData.WindowAsync();
         Assert.IsType<OverviewPage>(window.CurrentPage);
-        Assert.True(Shows(window, "Lege eine Bibliothek an – einen Ordner, eine Freigabe der NAS, die ThixCloud oder MatBill."));
+        Assert.True(Shows(window, "Lege eine Bibliothek an – einen Ordner, eine Freigabe der NAS, die MatCloud oder MatBill."));
 
         window.ShowLibraryForm(null);
         await TestData.SettleAsync();

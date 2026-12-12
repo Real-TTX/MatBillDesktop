@@ -16,7 +16,7 @@ namespace MatBill.Core.Business;
 ///   macOS:   a configuration profile for the domain info.schmoldt.matbill.desktop (/Library/Managed Preferences)
 /// Policies:
 ///   LockConfiguration   settings and libraries are read-only (the libraries can still be used)
-///   DisableCloud        no connection to the ThixCloud (no cloud libraries, the definitions are not synced)
+///   DisableCloud        no connection to the MatCloud (no cloud libraries, the definitions are not synced)
 ///   DisableUpdates      no update check, no update installation
 ///   DisableDelete       no draft, customer, product, series or expense is deleted
 ///   DisableMatBill      no library on a MatBill server

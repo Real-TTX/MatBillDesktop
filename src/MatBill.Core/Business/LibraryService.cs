@@ -49,7 +49,7 @@ public sealed record LibraryInput
 /// <summary>
 /// The libraries of this computer and the one that is open. Opening a library connects to its place, brings the index up to date (scan) and then looks for
 /// changes of other computers every few seconds (<see cref="AppSettings.WatchIntervalSeconds"/>), scans the whole library again every two minutes and makes
-/// the invoices of due series. The definitions travel through the ThixCloud (without passwords and keys).
+/// the invoices of due series. The definitions travel through the MatCloud (without passwords and keys).
 /// </summary>
 public static class LibraryService
 {
@@ -166,7 +166,7 @@ public static class LibraryService
                 AccessPolicy.EnsureCloudAllowed();
                 if (!CloudSyncService.IsConnected)
                 {
-                    throw new BusinessException("Verbinde MatBill zuerst mit der ThixCloud (Einstellungen › ThixCloud).", nameof(LibraryInput.Kind));
+                    throw new BusinessException("Verbinde MatBill zuerst mit der MatCloud (Einstellungen › MatCloud).", nameof(LibraryInput.Kind));
                 }
 
                 folder = folder.Length == 0 ? existing?.FolderPath ?? DefaultCloudFolder(name) : folder;

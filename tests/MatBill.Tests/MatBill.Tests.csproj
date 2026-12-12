@@ -2,7 +2,7 @@
 
   <!--
     Tests of the core (no UI): the library format (names, numbers, journals), folder libraries read and changed by two
-    computers, issuing, cancelling, payments, series, expenses, export, MatBill against a fake server, the sync with ThixCloud
+    computers, issuing, cancelling, payments, series, expenses, export, MatBill against a fake server, the sync with MatCloud
     against an in-memory cloud, setup, autostart and updates. The UI is tested in MatBill.UiTests.
   -->
   <PropertyGroup>

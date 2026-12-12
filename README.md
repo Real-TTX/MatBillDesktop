@@ -6,14 +6,14 @@
 E-Rechnung nach ZUGFeRD und XRechnung, Storno, Zahlungen, Serien, Ausgaben mit Belegen – und das alles als **lesbare Dateien** statt
 in einer Datenbank, die nur ein Computer lesen kann. Jede Rechnung ist eine JSON-Datei mit ihrem PDF daneben, sortiert nach Jahren
 (`Rechnungen/2026/RE-2026-0001 Beispiel GmbH.pdf`). Eine Bibliothek kann ein Ordner auf diesem Computer sein, eine **Cloud-Bibliothek**,
-die die ThixCloud auf allen Geräten gleich hält, eine Freigabe auf der **NAS** – dann sehen **mehrere Computer zugleich dieselbe Ablage** –
+die die MatCloud auf allen Geräten gleich hält, eine Freigabe auf der **NAS** – dann sehen **mehrere Computer zugleich dieselbe Ablage** –
 oder dein **MatBill**-Server.
 
 ![Übersicht](docs/images/main-overview-light.png)
 
 ## Was MatBill kann
 
-- **Bibliotheken** an vier Orten: ThixCloud (lokal arbeiten, auch offline, abgeglichen mit allen Geräten deines Kontos), Ordner,
+- **Bibliotheken** an vier Orten: MatCloud (lokal arbeiten, auch offline, abgeglichen mit allen Geräten deines Kontos), Ordner,
   Netzwerkfreigabe (SMB, mit eigener Anmeldung) und MatBill (über dessen App-API; jeder Computer meldet sich im Browser an und wird dort freigegeben – kein Schlüssel zum Abtippen; „In MatBill öffnen“ in der Liste und im Formular öffnet MatBill im Browser, auf den Seiten von Rechnungen, Angeboten, Kunden, Artikeln, Ausgaben und Serien direkt den Eintrag in MatBill). Mehrere Bibliotheken,
   eine ist geöffnet (Wechsel in der Titelleiste).
 - **Seitenleiste** wie in MatPhoto: Übersicht, Rechnungen, Angebote, Serien, Ausgaben, Kunden, Artikel – und die **Ablage** als Baum
@@ -41,7 +41,7 @@ oder dein **MatBill**-Server.
 - **Mehrere Computer, eine Ablage**: Nummern werden auf der Freigabe exklusiv vergeben (nie zweimal dieselbe), niemand sperrt etwas,
   und eine Änderung, die auf einem älteren Stand beruht, wird abgewiesen statt die eines anderen zu überschreiben. Änderungen der
   anderen erscheinen nach wenigen Sekunden.
-- **ThixCloud** (MatCloud): dieselben Bibliotheken auf allen Geräten (nie Passwörter oder API-Schlüssel); eine Cloud-Bibliothek gleicht
+- **MatCloud**: dieselben Bibliotheken auf allen Geräten (nie Passwörter oder API-Schlüssel); eine Cloud-Bibliothek gleicht
   jede ihrer Dateien ab.
 - **Desktop wie gewohnt**: Infobereich / Menüleiste (Neue Rechnung, Ausgabe erfassen, Bibliothek wechseln), Autostart, eigenes Setup,
   **Updates** (Prüfen und Installieren, auf Wunsch vollautomatisch), hell und dunkel, Richtlinien für Administratoren.

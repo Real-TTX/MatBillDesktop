@@ -76,7 +76,7 @@ internal static class MatBillSetup
         {
             MatSetupMode.Uninstall =>
             [
-                MatSetupStep.Uninstall("Programm, Startmenü-Eintrag, Desktop-Verknüpfung und Autostart werden entfernt. Deine Rechnungen bleiben, wo sie sind; Bibliotheken in der ThixCloud bleiben in der Cloud."),
+                MatSetupStep.Uninstall("Programm, Startmenü-Eintrag, Desktop-Verknüpfung und Autostart werden entfernt. Deine Rechnungen bleiben, wo sie sind; Bibliotheken in der MatCloud bleiben in der Cloud."),
             ],
             MatSetupMode.Update =>
             [
@@ -87,7 +87,7 @@ internal static class MatBillSetup
                 // SETUP-03: for the user, without administrator rights, and where to. The folder on a line of its own: wrapped
                 // inside a sentence the path breaks after "C:".
                 MatSetupStep.Welcome(
-                    "MatBill schreibt Rechnungen und Angebote und verwaltet deine Ausgaben – auf diesem Computer, in der ThixCloud, auf der NAS (mehrere Computer sehen dieselbe Ablage) oder auf deinem MatBill-Server. Alles liegt als lesbare Dateien: JSON, PDF, Belege.",
+                    "MatBill schreibt Rechnungen und Angebote und verwaltet deine Ausgaben – auf diesem Computer, in der MatCloud, auf der NAS (mehrere Computer sehen dieselbe Ablage) oder auf deinem MatBill-Server. Alles liegt als lesbare Dateien: JSON, PDF, Belege.",
                     Note($"Wird für dein Benutzerkonto installiert – ohne Administratorrechte – nach\n{programFolder}")),
                 MatSetupStep.WithOptions(null, [.. Options()]),
             ],

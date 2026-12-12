@@ -3,7 +3,7 @@
              xmlns:mat="using:MatDesktop"
              xmlns:controls="using:MatBill.Controls"
              x:Class="MatBill.Pages.SettingsPage">
-  <!-- Settings in tabs: Allgemein | Bibliothek | ThixCloud | Updates | Erweitert. A switch applies at once (like macOS),
+  <!-- Settings in tabs: Allgemein | Bibliothek | MatCloud | Updates | Erweitert. A switch applies at once (like macOS),
        the KI tab is a form (address, models, key) with Speichern. -->
   <Border Background="{DynamicResource Mat.Surface}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -50,10 +50,10 @@
           </TabItem>
 
           <!-- ===== Cloud ===== -->
-          <TabItem x:Name="CloudTabItem" Header="ThixCloud">
+          <TabItem x:Name="CloudTabItem" Header="MatCloud">
             <StackPanel>
               <TextBlock Theme="{StaticResource MatText.Muted}" Margin="0,0,0,16"
-                         Text="Mit der ThixCloud (MatCloud) hat jeder deiner Computer dieselben Bibliotheken (ohne Passwörter und API-Schlüssel). Eine Cloud-Bibliothek gleicht dazu alle ihre Dateien ab – Rechnungen, PDFs, Belege. Ordner, Freigaben und MatBill bleiben, wo sie sind." />
+                         Text="Mit der MatCloud hat jeder deiner Computer dieselben Bibliotheken (ohne Passwörter und API-Schlüssel). Eine Cloud-Bibliothek gleicht dazu alle ihre Dateien ab – Rechnungen, PDFs, Belege. Ordner, Freigaben und MatBill bleiben, wo sie sind." />
               <controls:InfoBar x:Name="CloudMessage" />
 
               <!-- Not connected: sign in, in the browser (every account, also MatIdentity) or with user name and password -->

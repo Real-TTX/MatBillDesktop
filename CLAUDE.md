@@ -9,8 +9,8 @@ An **invoicing app** for **Windows and macOS** (desktop app with a window and a 
 products, the company, an export for the tax advisor. A **library** is a folder of human-readable files – every record a JSON file named
 after what it is, the PDF beside it – with `.thixbill/` (manifest, journals per device, number claims, trash): [docs/FORMAT.md](docs/FORMAT.md).
 **No database in the library**; each computer keeps an index (`index.json`) as a cache. A library lives in a **folder** here, in a **cloud
-library** (a local folder ThixCloud mirrors file by file), on an **SMB share** (several computers at once) or in **MatBill** (its app API
-`/api/app/v1`: [docs/MATBILL-API.md](docs/MATBILL-API.md), MatBill `docs/APP-API.md`). **ThixCloud** = MatCloud (sibling repository
+library** (a local folder MatCloud mirrors file by file), on an **SMB share** (several computers at once) or in **MatBill** (its app API
+`/api/app/v1`: [docs/MATBILL-API.md](docs/MATBILL-API.md), MatBill `docs/APP-API.md`). **MatCloud** (sibling repository
 `../MatCloud`, app id `bill`, contract 1.22.0, the general sync). UI language German, documents German; code, comments and identifiers English.
 
 Stack: **.NET 10**, C#. Desktop: **Avalonia 11.3** with **MatDesktop** (the desktop toolkit of MatDesign), SQLite (Microsoft.Data.Sqlite, only
@@ -31,7 +31,7 @@ self test, snapshots, CI) came from MatPhoto (ThixSync); the app follows MatDesi
     older save refused, cancelling, payments, quote → invoice, small business, a series making each date once on two computers, receipts renamed
     with their expense, a supplier's e-invoice as an expense, files written by hand, the index cache, the export, policies and a read-only library,
     the sample library), MatBill against `FakeMatBill` (`MatBillTests`: the sign-in in the browser (device/start, device/poll), key and right, the address of MatBill's web UI and of every item there (`/Open/<kind>/<id>`), numbers and PDFs of the server, the change feed, conflicts,
-    no part payments and the 204 of a payment taken back, series never run here, receipts), ThixCloud against `FakeCloud` (`CloudSyncTests`:
+    no part payments and the 204 of a payment taken back, series never run here, receipts), MatCloud against `FakeCloud` (`CloudSyncTests`:
     libraries without secrets, a cloud library carried file by file to another device and back, paths from the cloud never leaving the library,
     a removed library), setup/autostart/updates (`PlatformTests`). No internet, no accounts.
   - `tests/MatBill.UiTests`: the UI rendered headless (`WindowTests`: first start, an invoice written, previewed, issued and paid in parts,

@@ -24,7 +24,7 @@ public sealed class LibraryForm : UserControl
     private readonly TabItem _connectionTab = new() { Header = "Verbindung" };
     private readonly TextBox _name = new();
     private readonly ChoiceCards _kind = new("Art", [
-        new CardChoice("cloud", "cloud", "ThixCloud", "Ein Ordner auf diesem Computer, den die ThixCloud auf all deinen Geräten gleich hält – auch offline."),
+        new CardChoice("cloud", "cloud", "MatCloud", "Ein Ordner auf diesem Computer, den die MatCloud auf all deinen Geräten gleich hält – auch offline."),
         new CardChoice("folder", "hard-drive", "Ordner", "Ein Ordner auf diesem Computer oder einem Laufwerk, nur hier."),
         new CardChoice("share", "network", "Netzwerkfreigabe", "Eine Freigabe auf der NAS (SMB) – mehrere Computer öffnen sie zugleich."),
         new CardChoice("matbill", "server", "MatBill", "Die Rechnungen deines MatBill-Servers – MatBill Desktop arbeitet über dessen API."),
@@ -184,7 +184,7 @@ public sealed class LibraryForm : UserControl
     {
         LibraryKind.NetworkShare => "Netzwerkfreigabe",
         LibraryKind.MatBill => "MatBill",
-        LibraryKind.Cloud => "ThixCloud",
+        LibraryKind.Cloud => "MatCloud",
         _ => "Ordner",
     };
 
@@ -248,11 +248,11 @@ public sealed class LibraryForm : UserControl
         _sharePart.IsVisible = Kind == LibraryKind.NetworkShare;
         _matBillPart.IsVisible = Kind == LibraryKind.MatBill;
         _folderField.Hint = Kind == LibraryKind.Cloud
-            ? "Leer: Dokumente/MatBill/<Name>. Hier liegt die lesbare Kopie; die ThixCloud gleicht sie mit deinen anderen Geräten ab."
+            ? "Leer: Dokumente/MatBill/<Name>. Hier liegt die lesbare Kopie; die MatCloud gleicht sie mit deinen anderen Geräten ab."
             : "Hier legt MatBill lesbare Ordner an: Rechnungen, Angebote, Ausgaben, Kunden, Artikel – und .thixbill für das Änderungsprotokoll.";
         if (Kind == LibraryKind.Cloud && !CloudSyncService.IsConnected)
         {
-            _frame.Message.Show("Für eine Cloud-Bibliothek verbinde MatBill zuerst mit der ThixCloud (Einstellungen › ThixCloud).", InfoSeverity.Warning);
+            _frame.Message.Show("Für eine Cloud-Bibliothek verbinde MatBill zuerst mit der MatCloud (Einstellungen › MatCloud).", InfoSeverity.Warning);
         }
         else if (Kind == LibraryKind.MatBill && !AccessPolicy.IsLibraryKindAllowed(LibraryKind.MatBill))
         {
