@@ -78,7 +78,8 @@ public sealed class DocumentForm : UserControl
     private readonly Button _openPdf = Ui.Button("file-text", "PDF öffnen", "MatButton.Primary");
     private readonly Button _savePdf = Ui.Button("download", "PDF speichern …");
     private readonly Button _xml = Ui.Button("code", "E-Rechnung …");
-    private readonly Button _sent = Ui.Button("mail", "Als versendet");
+    private readonly Button _mail = Ui.Button("mail", "Per Mail senden …");
+    private readonly Button _sent = Ui.Button("check", "Als versendet");
     private readonly Button _accept = Ui.Button("check-circle", "Angenommen");
     private readonly Button _decline = Ui.Button("x-circle", "Abgelehnt");
     private readonly Button _reopen = Ui.Button("refresh", "Wieder offen");
@@ -212,6 +213,7 @@ public sealed class DocumentForm : UserControl
         _openPdf.Click += async (_, _) => await PageActions.RunAsync(_frame.Message, async () => await PageActions.OpenBytesAsync(await DocumentService.PdfAsync(_document), DocumentService.FileNameOf(_document, ".pdf")));
         _savePdf.Click += async (_, _) => await SavePdfAsync(this, _frame.Message, _document);
         _xml.Click += async (_, _) => await SaveXmlAsync();
+        _mail.Click += async (_, _) => await OnceAsync(MailAsync);
         _sent.Click += async (_, _) => await OnceAsync(() => ActAsync(() => DocumentService.MarkSentAsync(_document.Id), "Als versendet vermerkt."));
         _accept.Click += async (_, _) => await OnceAsync(() => ActAsync(() => DocumentService.SetQuoteStatusAsync(_document.Id, DocumentStatus.Accepted), "Das Angebot ist angenommen."));
         _decline.Click += async (_, _) => await OnceAsync(() => ActAsync(() => DocumentService.SetQuoteStatusAsync(_document.Id, DocumentStatus.Declined), "Das Angebot ist abgelehnt."));
@@ -240,7 +242,7 @@ public sealed class DocumentForm : UserControl
         _frame.Body = _draftBody;
 
         // one row for every state: what does not fit the document shows not (UpdateActions)
-        _frame.SetFooter(new ActionBar { Children = { _save, _issue, _openPdf, _savePdf, _xml, _sent, _accept, _decline, _reopen, _toInvoice, _duplicate, _back, _openInMatBill, _delete, _cancel } });
+        _frame.SetFooter(new ActionBar { Children = { _save, _issue, _openPdf, _savePdf, _xml, _mail, _sent, _accept, _decline, _reopen, _toInvoice, _duplicate, _back, _openInMatBill, _delete, _cancel } });
         _issuedView = new DockPanel { Children = { Ui.Docked(_issuedNote, Dock.Top), _issuedPaper } };
         Content = _frame;
     }
@@ -437,6 +439,7 @@ public sealed class DocumentForm : UserControl
         _openPdf.IsVisible = _savePdf.IsVisible = !draft;
         _xml.IsVisible = !draft && document.IsInvoice;
         _sent.IsVisible = !draft && document.SentAt is null && document.Status is not DocumentStatus.Cancelled;
+        _mail.IsVisible = !draft && document.Status is not DocumentStatus.Cancelled;
         _accept.IsVisible = quote && !draft && document.Status is DocumentStatus.Open or DocumentStatus.Declined;
         _decline.IsVisible = quote && !draft && document.Status is DocumentStatus.Open or DocumentStatus.Accepted;
         _reopen.IsVisible = quote && !draft && document.Status is DocumentStatus.Accepted or DocumentStatus.Declined;
@@ -444,7 +447,7 @@ public sealed class DocumentForm : UserControl
         _duplicate.IsVisible = document.Revision > 0;
         _cancel.IsVisible = invoice && document.Status is DocumentStatus.Open or DocumentStatus.Paid;
         OpenInMatBill.Update(_openInMatBill, document);
-        foreach (var button in new[] { _sent, _accept, _decline, _reopen, _toInvoice, _duplicate, _cancel })
+        foreach (var button in new[] { _mail, _sent, _accept, _decline, _reopen, _toInvoice, _duplicate, _cancel })
         {
             button.IsEnabled = writable;
         }
@@ -668,6 +671,51 @@ public sealed class DocumentForm : UserControl
             Show(saved);
             _tabs.SelectedItem = _paymentsTab;
             _frame.Message.Show("Die Zahlung ist zurückgenommen.", InfoSeverity.Success);
+        }
+    }
+
+    /// <summary>"Per Mail senden": through MatCloud when it can send (then noted as sent), else as a new mail in the mail program.</summary>
+    private async Task MailAsync()
+    {
+        MailWayInfo? way = null;
+        InvoiceMail? draft = null;
+        if (!await PageActions.RunAsync(_frame.Message, async () =>
+            {
+                way = await InvoiceMailService.WayAsync();
+                draft = InvoiceMailService.DraftOf(_document);
+            }) || way is null || draft is null)
+        {
+            return;
+        }
+
+        var id = _document.Id;
+        BillDocument? sent = null;
+        string? file = null;
+        var done = await MailDialog.ShowAsync(Ui.WindowOf(this), _document, draft, way, async mail =>
+        {
+            if (way.Way == MailWay.MatCloud)
+            {
+                sent = await InvoiceMailService.SendAsync(id, mail);
+            }
+            else
+            {
+                file = await InvoiceMailService.WriteForMailProgramAsync(id, mail);
+            }
+        });
+        if (!done)
+        {
+            return;
+        }
+
+        if (sent is not null)
+        {
+            Show(sent);
+            _frame.Message.Show("Die Mail ist über MatCloud hinausgegangen und das Dokument als versendet vermerkt.", InfoSeverity.Success);
+        }
+        else if (file is not null)
+        {
+            Ui.OpenExternal(file);
+            _frame.Message.Show("Die Mail ist in deinem Mailprogramm geöffnet. Nach dem Senden hier „Als versendet“ drücken.", InfoSeverity.Info);
         }
     }
 

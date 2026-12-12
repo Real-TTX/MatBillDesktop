@@ -51,6 +51,7 @@ public partial class SettingsPage : UserControl
         ThemeChoice.SelectionChanged += (_, _) => Apply(() => SettingsService.Update(settings => settings with { Theme = (ThemeChoice)Math.Max(0, ThemeChoice.SelectedIndex) }));
         WatchIntervalBox.ValueChanged += (_, _) => Apply(() => SettingsService.Update(settings => settings with { WatchIntervalSeconds = Whole(WatchIntervalBox) }));
         NotifySeriesSwitch.IsCheckedChanged += (_, _) => Apply(() => SettingsService.Update(settings => settings with { NotifySeries = NotifySeriesSwitch.IsChecked == true }));
+        BackupDailySwitch.IsCheckedChanged += (_, _) => Apply(() => SettingsService.Update(settings => settings with { BackupToCloudDaily = BackupDailySwitch.IsChecked == true }));
         CheckUpdatesSwitch.IsCheckedChanged += (_, _) => Apply(() => SettingsService.Update(settings => settings with { CheckForUpdates = CheckUpdatesSwitch.IsChecked == true }));
         AutoInstallSwitch.IsCheckedChanged += (_, _) => Apply(() => SettingsService.Update(settings => settings with { InstallUpdatesAutomatically = AutoInstallSwitch.IsChecked == true }));
 
@@ -185,6 +186,99 @@ public partial class SettingsPage : UserControl
         CloudDeviceText.Text = cloud.DeviceName;
         CloudStateText.Text = status.Message;
         CloudLastSyncText.Text = status.LastSync is { } last ? Formats.When(last) : "–";
+        LoadBackup();
+    }
+
+    private void LoadBackup()
+    {
+        var library = LibraryService.Current;
+        var canBackUp = library is not null && CloudBackupService.CanBackUp(library) && !AccessPolicy.IsCloudDisabled;
+        BackupDailySwitch.IsChecked = SettingsService.Get().BackupToCloudDaily;
+        BackupDailySwitch.IsEnabled = !AccessPolicy.IsConfigurationLocked && !AccessPolicy.IsCloudDisabled;
+        BackupNowButton.IsEnabled = canBackUp;
+        RestoreButton.IsEnabled = !AccessPolicy.IsCloudDisabled;
+        BackupDailyRow.Description = library is null
+            ? "Einmal am Tag die geöffnete Ablage, solange MatBill läuft."
+            : !CloudBackupService.CanBackUp(library)
+                ? $"„{library.Name}“ liegt in MatBill – MatBill sichert sie selbst."
+                : CloudBackupService.LastBackupOf(library.Id) is { } at
+                    ? $"Einmal am Tag die geöffnete Ablage. „{library.Name}“ zuletzt gesichert: {Formats.When(at)}."
+                    : $"Einmal am Tag die geöffnete Ablage. „{library.Name}“ ist noch nicht gesichert.";
+    }
+
+    private async void OnBackupNowClick(object? sender, RoutedEventArgs e)
+    {
+        BackupNowButton.IsEnabled = false;
+        CloudMessage.Show("Die Ablage wird gesichert …", InfoSeverity.Info);
+        try
+        {
+            var backup = await CloudBackupService.BackUpNowAsync();
+            CloudMessage.Show($"Gesichert: {backup.Name} ({Formats.Bytes(backup.Size)}).", InfoSeverity.Success);
+        }
+        catch (BusinessException exception)
+        {
+            CloudMessage.Show(exception.Message, InfoSeverity.Error);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or IOException or UnauthorizedAccessException)
+        {
+            CloudMessage.Show($"Die Sicherung ist fehlgeschlagen: {exception.Message}", InfoSeverity.Error);
+        }
+        finally
+        {
+            LoadBackup();
+        }
+    }
+
+    private async void OnRestoreClick(object? sender, RoutedEventArgs e)
+    {
+        IReadOnlyList<CloudBackup> backups;
+        try
+        {
+            backups = await CloudBackupService.ListAsync();
+        }
+        catch (Exception exception) when (exception is BusinessException or HttpRequestException)
+        {
+            CloudMessage.Show(exception.Message, InfoSeverity.Error);
+            return;
+        }
+
+        if (backups.Count == 0)
+        {
+            CloudMessage.Show("In MatCloud liegt noch keine Sicherung von MatBill.", InfoSeverity.Info);
+            return;
+        }
+
+        var entries = backups.Select(b => new ChoiceEntry(b.Id, "archive", b.Name,
+            $"{Formats.When(b.CreatedAt)} · {b.DeviceName}{(b.FromThisComputer ? " (dieser Computer)" : "")} · {Formats.Bytes(b.Size)}")).ToList();
+        var id = await ChooseDialog.ShowAsync(Ui.WindowOf(this), "Sicherung wiederherstellen", "Weiter", entries);
+        if (id is null)
+        {
+            return;
+        }
+
+        var folder = await FolderPicker.PickAsync(this, "Leeren Ordner für die wiederhergestellte Ablage wählen");
+        if (folder is null)
+        {
+            return;
+        }
+
+        var chosen = backups.First(b => b.Id == id);
+        var name = chosen.Name.StartsWith("MatBill ", StringComparison.Ordinal) ? chosen.Name[8..] : chosen.Name;
+        name = (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name) + " (Sicherung)";
+        CloudMessage.Show("Die Sicherung wird geladen …", InfoSeverity.Info);
+        try
+        {
+            var library = await CloudBackupService.RestoreAsync(id, folder, name);
+            CloudMessage.Show($"Wiederhergestellt als neue Ablage „{library.Name}“ in {library.FolderPath}. Öffne sie oben über die Ablagen.", InfoSeverity.Success);
+        }
+        catch (BusinessException exception)
+        {
+            CloudMessage.Show(exception.Message, InfoSeverity.Error);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            CloudMessage.Show($"Das Wiederherstellen ist fehlgeschlagen: {exception.Message}", InfoSeverity.Error);
+        }
     }
 
     private void Apply(Action change)

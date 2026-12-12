@@ -11,7 +11,7 @@ after what it is, the PDF beside it – with `.thixbill/` (manifest, journals pe
 **No database in the library**; each computer keeps an index (`index.json`) as a cache. A library lives in a **folder** here, in a **cloud
 library** (a local folder MatCloud mirrors file by file), on an **SMB share** (several computers at once) or in **MatBill** (its app API
 `/api/app/v1`: [docs/MATBILL-API.md](docs/MATBILL-API.md), MatBill `docs/APP-API.md`). **MatCloud** (sibling repository
-`../MatCloud`, app id `bill`, contract 1.22.0, the general sync). UI language German, documents German; code, comments and identifiers English.
+`../MatCloud`, app id `bill`, contract 1.29.0: the general sync, **mail** – a document goes out through the cloud, else in the mail program – and **backups** of a library). UI language German, documents German; code, comments and identifiers English.
 
 Stack: **.NET 10**, C#. Desktop: **Avalonia 11.3** with **MatDesktop** (the desktop toolkit of MatDesign), SQLite (Microsoft.Data.Sqlite, only
 the list of libraries), **QuestPDF** (Community licence, set in `InvoicePdf`'s static constructor), **ZUGFeRD-csharp**, **PdfPig** – the same
@@ -33,7 +33,10 @@ self test, snapshots, CI) came from MatPhoto (ThixSync); the app follows MatDesi
     the sample library), MatBill against `FakeMatBill` (`MatBillTests`: the sign-in in the browser (device/start, device/poll), key and right, the address of MatBill's web UI and of every item there (`/Open/<kind>/<id>`), numbers and PDFs of the server, the change feed, conflicts,
     no part payments and the 204 of a payment taken back, series never run here, receipts), MatCloud against `FakeCloud` (`CloudSyncTests`:
     libraries without secrets, a cloud library carried file by file to another device and back, paths from the cloud never leaving the library,
-    a removed library), setup/autostart/updates (`PlatformTests`). No internet, no accounts.
+    a removed library), the services of MatCloud against `FakeCloud` (`CloudServicesTests`: an invoice by mail through the cloud with its PDF and noted as sent,
+    wrong addresses and a refusing cloud, the `.eml` for the mail program, a backup restored on another computer into a new folder library, a damaged or
+    foreign ZIP never unpacked), setup/autostart/updates (`PlatformTests`). No internet, no accounts. `RealCloudTests` runs only with
+    `MATBILL_TEST_CLOUD=<address>|<user>|<password>` and `MATBILL_TEST_MAILPIT=<address>`: mail and backup against a real THROWAWAY MatCloud with Mailpit.
   - `tests/MatBill.UiTests`: the UI rendered headless (`WindowTests`: first start, an invoice written, previewed, issued and paid in parts,
     cancelling with a reason, a customer form, receipts becoming expenses, the company page with patterns and the sample paper, the menu with the
     years and the keys, the overview, a read-only library, every page light/dark, About from the version, no colour of its own; every test ends
@@ -61,7 +64,7 @@ self test, snapshots, CI) came from MatPhoto (ThixSync); the app follows MatDesi
 
 ```
 src/MatBill.Core      (no UI) models, business layer (static classes), library format, documents, sources, infrastructure, native code
-  MatCloud/            COPY of MatCloud's contract (CloudApps.Bill, general sync, sign-in, CloudHandoff)
+  MatCloud/            COPY of MatCloud's contract 1.29.0 (CloudApps.Bill, general sync, sign-in, CloudHandoff, Mail/, Backups/)
   Models/              Billing (IBillRecord with Id/Revision/UpdatedAt/UpdatedBy, Customer, Product, Recipient, DocumentLine, BillDocument with
                        DocumentType Invoice/Cancellation/Quote and DocumentStatus, Payment, RecurringInvoice, Expense), Company (Firma.json), Library
                        (LibraryKind Folder/NetworkShare/MatBill/Cloud), AppSettings, SyncState, InstallerConfig, BusinessException
@@ -88,17 +91,24 @@ src/MatBill.Core      (no UI) models, business layer (static classes), library f
                        Add/RemovePaymentAsync, SetQuoteStatusAsync, InvoiceQuoteAsync, MarkSentAsync, DeleteDraftAsync, PdfAsync, PreviewAsync, Xml,
                        RenderIssued = ZUGFeRD PDF), RecurringService (RunDueAsync with claimed runs), ExpenseService (Amounts, CreateFromFileAsync,
                        receipts), CompanyService (Firma.json, logo, SamplePagesAsync), ReportService (OverviewOf, ExportYearAsync, CSVs), SampleLibrary,
-                       CloudSyncService + CloudSyncItems (libraries) + CloudLibraryMirror (files of cloud libraries), AccessPolicy, SettingsService,
+                       CloudSyncService + CloudSyncItems (libraries) + CloudLibraryMirror (files of cloud libraries), InvoiceMailService (MatDesign
+                       docs/CLOUD.md 3: DraftOf, WayAsync – MatCloud when signed in and the cloud can send, else the mail program –, SendAsync through
+                       MatCloud with the PDF, from the cloud's address with the company's name, Reply-To the company, then noted as sent; WriteForMailProgramAsync
+                       = an .eml with X-Unsent; a MatBill library has no mail route in its API yet), CloudBackupService (the folder of a folder/share/cloud
+                       library as one ZIP to MatCloud, by hand or daily (BackupToCloudDaily, CloudBackupTimes; run in the watch loop beside the series),
+                       keep 10 per computer; RestoreAsync only into an empty folder, SHA-256 checked, paths checked, added as a new folder library),
+                       AccessPolicy, SettingsService,
                        UpdateService, AutostartService, InstallService, InstallerOptions, MacAppBundle, Database, Format
 src/MatBill           the app (Avalonia): App (start, single instance, setup, tray; series and cloud files events), MainWindow (title bar with the
-                       library chooser, BillSidebar, page host with history), Pages/ (OverviewPage, DocumentsPage + DocumentForm (draft in tabs Dokument,
+                       library chooser, BillSidebar, page host with history), Pages/ (OverviewPage, DocumentsPage + DocumentForm („Per Mail senden …“ beside „Als versendet“; draft in tabs Dokument,
                        Texte, Vorschau, Verlauf; issued: Dokument, Zahlungen, Verlauf; one action row whose buttons show by state), RecurringPage + Form,
                        ExpensesPage + Form (drop files), CustomersPage + Form, ProductsPage + Form, ExportPage, CompanyPage (tabs, sample paper),
                        LibrariesPage + LibraryForm („In MatBill öffnen“ in the action bar and beside the sign-in), SettingsPage, AboutPage; the item
                        forms have „In MatBill öffnen“ after „Zurück“: OpenInMatBill.Create/Update, PageFrame.FormActions(..., more)), Controls/ (BillSidebar (Ablage by year), LineEditor (positions with live
                        totals), PaperView (the pages of a PDF as pictures), BillCells (money, dates, state pills), PageActions (run with the message at
                        its field), PageFrame, EntryList, DataTable, ListToolbar, Pager, ActionBar, FormFields, StatePill/StatTile, …), Dialogs/
-                       (ChooseDialog, ConfirmDialog, AskTextDialog, FilePicker, FolderPicker), Tray/, Setup/, SelfTest, Snapshot
+                       (ChooseDialog, ConfirmDialog, AskTextDialog, MailDialog (Per Mail senden: An, Kopie, Betreff, Text, the way), FilePicker,
+                       FolderPicker), Tray/, Setup/, SelfTest, Snapshot; SettingsPage › MatCloud › Sicherung nach MatCloud (daily, now, restore)
 tests/                 MatBill.Tests (FakeCloud, FakeMatBill), MatBill.UiTests
 docs/                  FORMAT.md, MATBILL-API.md, images/ (snapshots)
 ```

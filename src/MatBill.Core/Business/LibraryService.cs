@@ -538,6 +538,12 @@ public static class LibraryService
                     {
                         SeriesRan?.Invoke(null, run);
                     }
+
+                    // the daily backup to MatCloud, when it is switched on (a failure is logged and tried again next round)
+                    if (CloudBackupService.IsDue(session.Library))
+                    {
+                        await CloudBackupService.RunDueAsync(session.Library, session.Stopping);
+                    }
                 }
 
                 await Task.Delay(TimeSpan.FromSeconds(Math.Max(3, SettingsService.Get().WatchIntervalSeconds)), session.Stopping);

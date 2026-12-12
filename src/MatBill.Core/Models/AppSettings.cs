@@ -26,6 +26,14 @@ public sealed record AppSettings
     /// <summary>The folder the last export or saved PDF went to.</summary>
     public string ExportFolder { get; init; } = "";
 
+    // ---- Backups to MatCloud ----
+
+    /// <summary>Back up the open library to MatCloud once a day (a folder, share or cloud library; MatBill keeps its own).</summary>
+    public bool BackupToCloudDaily { get; init; }
+
+    /// <summary>When this computer last backed up each library to MatCloud.</summary>
+    public Dictionary<Guid, DateTimeOffset> CloudBackupTimes { get; init; } = [];
+
     // ---- Updates ----
 
     public bool CheckForUpdates { get; init; } = true;

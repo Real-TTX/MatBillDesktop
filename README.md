@@ -43,6 +43,11 @@ oder dein **MatBill**-Server.
   anderen erscheinen nach wenigen Sekunden.
 - **MatCloud**: dieselben Bibliotheken auf allen Geräten (nie Passwörter oder API-Schlüssel); eine Cloud-Bibliothek gleicht
   jede ihrer Dateien ab.
+- **Per Mail senden**: Rechnungen, Stornorechnungen und Angebote gehen mit dem PDF (samt E-Rechnung) **über die MatCloud** hinaus –
+  vom Absender der Cloud mit dem Namen deiner Firma, Antworten an die Adresse der Firma – und sind danach als versendet vermerkt.
+  Ohne MatCloud öffnet sich die Mail fertig in deinem Mailprogramm.
+- **Sicherung nach MatCloud**: die ganze Ablage als ZIP in dein MatCloud-Konto, auf Knopfdruck oder täglich; zurückgeholt wird auf
+  jedem deiner Computer in einen leeren Ordner, als neue Ablage.
 - **Desktop wie gewohnt**: Infobereich / Menüleiste (Neue Rechnung, Ausgabe erfassen, Bibliothek wechseln), Autostart, eigenes Setup,
   **Updates** (Prüfen und Installieren, auf Wunsch vollautomatisch), hell und dunkel, Richtlinien für Administratoren.
 
