@@ -234,6 +234,10 @@ jobs:
           }
           JSON
           python3 -m json.tool matbill-update.json
+          # ThixBill (the old name, until the rename) still asks thixbill-update.json: the same manifest under that name lets its updater install
+          # this version (it takes the setup by "setup"/"packages" and, on macOS, any *.app of the zip); the program then takes over the old
+          # installation (LegacyInstallation, MatDesktop's MatLegacyInstall).
+          cp matbill-update.json thixbill-update.json
           ls -l
 
       - uses: actions/upload-artifact@v4
@@ -261,7 +265,7 @@ jobs:
               --notes "Neuester Build des Kanals ${channel}. Windows: MatBillSetup.exe installiert oder aktualisiert MatBill. macOS: MatBill-macOS-arm64.dmg (Apple Silicon) bzw. -x64.dmg (Intel) öffnen und MatBill in „Programme“ ziehen. Installierte Versionen aktualisieren sich von hier aus selbst."
           fi
           gh release upload "$tag" artifacts/MatBillSetup.exe artifacts/MatBill-macOS-*.zip artifacts/MatBill-macOS-*.dmg --clobber
-          gh release upload "$tag" artifacts/matbill-update.json --clobber
+          gh release upload "$tag" artifacts/matbill-update.json artifacts/thixbill-update.json --clobber
           gh release edit "$tag" --title "$title – $version"
           echo "Published $version to $tag"
 
