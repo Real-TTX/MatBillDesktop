@@ -81,7 +81,7 @@ Alles im Detail: [docs/FORMAT.md](docs/FORMAT.md). MatBill als Bibliothek: [docs
 - **Windows**: `MatBillSetup.exe` aus den [Releases](https://github.com/Real-TTX/MatBillDesktop/releases) – das Programm ist sein eigenes
   Setup (Installieren, Aktualisieren, Entfernen), pro Benutzer, ohne Administratorrechte.
 - **macOS**: `MatBill-macOS-arm64.dmg` (Apple Silicon) oder `-x64.dmg` (Intel) – MatBill in „Programme“ ziehen.
-- Auch über den **ThixLauncher**.
+- Auch über den **MatLauncher**.
 
 Kanäle: **Release** (`main`, `0.1.<Build>-<Datum>`), **Nightly** (`dev`, `nightly-<Build>-<Datum>`); lokale Builds heißen `local-<Datum>`.
 
