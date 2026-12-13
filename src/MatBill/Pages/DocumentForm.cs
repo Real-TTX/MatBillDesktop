@@ -693,9 +693,9 @@ public sealed class DocumentForm : UserControl
         string? file = null;
         var done = await MailDialog.ShowAsync(Ui.WindowOf(this), _document, draft, way, async mail =>
         {
-            if (way.Way == MailWay.MatCloud)
+            if (way.Way != MailWay.MailProgram)
             {
-                sent = await InvoiceMailService.SendAsync(id, mail);
+                sent = await InvoiceMailService.SendAsync(id, mail, way.Way);
             }
             else
             {
@@ -710,7 +710,7 @@ public sealed class DocumentForm : UserControl
         if (sent is not null)
         {
             Show(sent);
-            _frame.Message.Show("Die Mail ist über MatCloud hinausgegangen und das Dokument als versendet vermerkt.", InfoSeverity.Success);
+            _frame.Message.Show($"Die Mail ist über {(way.Way == MailWay.MatBill ? "MatBill" : "MatCloud")} hinausgegangen und das Dokument als versendet vermerkt.", InfoSeverity.Success);
         }
         else if (file is not null)
         {

@@ -12,7 +12,7 @@ after what it is, the PDF beside it – with `.thixbill/` (manifest, journals pe
 **No database in the library**; each computer keeps an index (`index.json`) as a cache. A library lives in a **folder** here, in a **cloud
 library** (a local folder MatCloud mirrors file by file), on an **SMB share** (several computers at once) or in **MatBill** (its app API
 `/api/app/v1`: [docs/MATBILL-API.md](docs/MATBILL-API.md), MatBill `docs/APP-API.md`). **MatCloud** (sibling repository
-`../MatCloud`, app id `bill`, contract 1.29.0: the general sync, **mail** – a document goes out through the cloud, else in the mail program – and **backups** of a library). UI language German, documents German; code, comments and identifiers English.
+`../MatCloud`, app id `bill`, contract 1.29.0: the general sync, **mail** – a document goes out through MatBill (a MatBill library), else the cloud, else in the mail program – and **backups** of a library). UI language German, documents German; code, comments and identifiers English.
 
 Stack: **.NET 10**, C#. Desktop: **Avalonia 11.3** with **MatDesktop** (the desktop toolkit of MatDesign), SQLite (Microsoft.Data.Sqlite, only
 the list of libraries), **QuestPDF** (Community licence, set in `InvoicePdf`'s static constructor), **ZUGFeRD-csharp**, **PdfPig** – the same
@@ -35,7 +35,7 @@ the value reads it as off, an autostart already set up stays).
     older save refused, cancelling, payments, quote → invoice, small business, a series making each date once on two computers, receipts renamed
     with their expense, a supplier's e-invoice as an expense, files written by hand, the index cache, the export, policies and a read-only library,
     the sample library), MatBill against `FakeMatBill` (`MatBillTests`: the sign-in in the browser (device/start, device/poll), key and right, the address of MatBill's web UI and of every item there (`/Open/<kind>/<id>`), numbers and PDFs of the server, the change feed, conflicts,
-    no part payments and the 204 of a payment taken back, series never run here, receipts), MatCloud against `FakeCloud` (`CloudSyncTests`:
+    no part payments and the 204 of a payment taken back, series never run here, receipts, a document mailed through MatBill and its refusals in German), MatCloud against `FakeCloud` (`CloudSyncTests`:
     libraries without secrets, a cloud library carried file by file to another device and back, paths from the cloud never leaving the library,
     a removed library), the services of MatCloud against `FakeCloud` (`CloudServicesTests`: an invoice by mail through the cloud with its PDF and noted as sent,
     wrong addresses and a refusing cloud, the `.eml` for the mail program, a backup restored on another computer into a new folder library, a damaged or
@@ -98,9 +98,11 @@ src/MatBill.Core      (no UI) models, business layer (static classes), library f
                        RenderIssued = ZUGFeRD PDF), RecurringService (RunDueAsync with claimed runs), ExpenseService (Amounts, CreateFromFileAsync,
                        receipts), CompanyService (Firma.json, logo, SamplePagesAsync), ReportService (OverviewOf, ExportYearAsync, CSVs), SampleLibrary,
                        CloudSyncService + CloudSyncItems (libraries) + CloudLibraryMirror (files of cloud libraries), InvoiceMailService (MatDesign
-                       docs/CLOUD.md 3: DraftOf, WayAsync – MatCloud when signed in and the cloud can send, else the mail program –, SendAsync through
+                       docs/CLOUD.md 3: DraftOf, WayAsync – MatBill for a MatBill library when MatBill can send (GET /mail), else MatCloud when signed in and the
+                       cloud can send, else the mail program –, SendAsync(id, mail, way): through MatBill (POST /documents/{id}/mail: MatBill sends the stored PDF,
+                       keeps it in the history, answers the document marked sent) or
                        MatCloud with the PDF, from the cloud's address with the company's name, Reply-To the company, then noted as sent; WriteForMailProgramAsync
-                       = an .eml with X-Unsent; a MatBill library has no mail route in its API yet), CloudBackupService (the folder of a folder/share/cloud
+                       = an .eml with X-Unsent), CloudBackupService (the folder of a folder/share/cloud
                        library as one ZIP to MatCloud, by hand or daily (BackupToCloudDaily, CloudBackupTimes; run in the watch loop beside the series),
                        keep 10 per computer; RestoreAsync only into an empty folder, SHA-256 checked, paths checked, added as a new folder library),
                        AccessPolicy, SettingsService,

@@ -50,7 +50,7 @@ internal sealed class MailDialog : MatWindow
         AutomationProperties.SetName(_text, "Text");
         _confirm = new Button
         {
-            Content = new IconLabel { Icon = "mail", Text = way.Way == MailWay.MatCloud ? "Senden" : "Im Mailprogramm öffnen" },
+            Content = new IconLabel { Icon = "mail", Text = way.Way != MailWay.MailProgram ? "Senden" : "Im Mailprogramm öffnen" },
             Theme = Ui.Theme("MatButton.Primary"),
         };
         _confirm.Click += async (_, _) => await ConfirmAsync();

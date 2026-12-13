@@ -3,6 +3,8 @@ using System.Text;
 using MatBill.Core.Documents;
 using MatBill.Core.Infrastructure;
 using MatBill.Core.Models;
+using MatBill.Core.Platform;
+using MatBill.Core.Sources;
 using MatCloud.Contract;
 using MatCloud.Contract.Mail;
 
@@ -11,6 +13,7 @@ namespace MatBill.Core.Business;
 /// <summary>How a document leaves this computer by mail (MatDesign docs/CLOUD.md 3): through MatCloud when this computer is signed in and the cloud can send, else in the mail program.</summary>
 public enum MailWay
 {
+    MatBill,
     MatCloud,
     MailProgram,
 }
@@ -67,6 +70,25 @@ public static class InvoiceMailService
     /// <summary>Which way a mail would go now: MatCloud when this computer is signed in and the cloud says it can send, else the mail program.</summary>
     public static async Task<MailWayInfo> WayAsync(CancellationToken cancellationToken = default)
     {
+        // a MatBill library: MatBill sends it (its mail server or its MatCloud) and keeps it in the document's history
+        if (LibraryService.RequireSession().Source is MatBillSource matBill)
+        {
+            try
+            {
+                var status = await matBill.MailStatusAsync(cancellationToken);
+                if (status.Available)
+                {
+                    return new MailWayInfo(MailWay.MatBill, status.Via == "matcloud"
+                        ? "Wird über MatBill gesendet (MatBill nutzt dafür seine MatCloud) und steht dort im Verlauf der Rechnung."
+                        : "Wird über MatBill gesendet (mit dem Mailserver aus MatBills Einstellungen) und steht dort im Verlauf der Rechnung.");
+                }
+            }
+            catch (Exception exception) when (exception is StorageException or BusinessException or HttpRequestException or TaskCanceledException)
+            {
+                Log.Warning($"MatBill's mail status could not be read: {exception.Message}");
+            }
+        }
+
         var replyTo = CompanyAddress();
         using var client = CloudSyncService.ConnectedClient();
         if (client is not null)
@@ -89,6 +111,31 @@ public static class InvoiceMailService
         }
 
         return new MailWayInfo(MailWay.MailProgram, "Die Mail wird in deinem Mailprogramm geöffnet (mit MatCloud verbunden ginge sie direkt hinaus).");
+    }
+
+    /// <summary>
+    /// Sends the document the way the dialog showed (<see cref="WayAsync"/>): through MatBill for a MatBill library, else through MatCloud. A problem a
+    /// person can fix comes as <see cref="BusinessException"/> at its field or in the words of MatBill or the cloud.
+    /// </summary>
+    public static async Task<BillDocument> SendAsync(Guid id, InvoiceMail mail, MailWay way, CancellationToken cancellationToken = default)
+    {
+        if (way != MailWay.MatBill)
+        {
+            return await SendAsync(id, mail, cancellationToken);
+        }
+
+        var session = LibraryService.RequireSession();
+        session.EnsureWritable();
+        Issued(id);
+        var (to, cc) = Check(mail);
+        if (session.Source is not MatBillSource matBill)
+        {
+            throw new BusinessException("Diese Ablage liegt nicht in MatBill.");
+        }
+
+        var sent = await session.ChangeOneByOneAsync(() => matBill.SendMailAsync(session.Index, id, string.Join(", ", to), string.Join(", ", cc), mail.Subject.Trim(), mail.Text, session.Stopping));
+        LibraryService.RaiseChanged();
+        return sent;
     }
 
     /// <summary>

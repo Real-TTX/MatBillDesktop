@@ -38,6 +38,15 @@ internal sealed class FakeMatBill : HttpMessageHandler
     /// <summary>The person says no.</summary>
     public void Deny() => SignInState = "denied";
 
+    /// <summary>How MatBill sends mail: <c>smtp</c>, <c>matcloud</c> or <c>none</c>.</summary>
+    public string MailVia { get; set; } = "smtp";
+
+    /// <summary>The mail server refuses every mail with these words (502 send_failed).</summary>
+    public string? RefuseMail { get; set; }
+
+    /// <summary>The bodies of <c>POST documents/{id}/mail</c>.</summary>
+    public List<JsonObject> SentMails { get; } = [];
+
     public List<string> Calls { get; } = [];
 
     public Dictionary<string, byte[]> Receipts { get; } = [];
@@ -161,6 +170,29 @@ internal sealed class FakeMatBill : HttpMessageHandler
                 quote["status"] = JsonNode.Parse(body!)!["status"]!.GetValue<string>();
                 Touch(quote);
                 return Json(quote);
+            case ["mail"]:
+                return Json(new JsonObject { ["available"] = MailVia != "none", ["via"] = MailVia });
+            case ["documents", var id, "mail"] when method == HttpMethod.Post:
+                if (MailVia == "none")
+                {
+                    return Error(HttpStatusCode.ServiceUnavailable, "mail_unavailable", "Mail is not set up.");
+                }
+
+                if (RefuseMail is { } refusal)
+                {
+                    return Error(HttpStatusCode.BadGateway, "send_failed", refusal);
+                }
+
+                var mailed = _records[Guid.Parse(id)].Record;
+                if (mailed["status"]?.GetValue<string>() == "Draft")
+                {
+                    return Error(HttpStatusCode.Conflict, "not_issued", "Not issued.");
+                }
+
+                SentMails.Add(JsonNode.Parse(body!)!.AsObject());
+                mailed["sentAt"] = DateTimeOffset.UtcNow.ToString("O");
+                Touch(mailed);
+                return Json(mailed);
             case ["documents", var id, "sent"]:
                 var sent = _records[Guid.Parse(id)].Record;
                 sent["sentAt"] = DateTimeOffset.UtcNow.ToString("O");

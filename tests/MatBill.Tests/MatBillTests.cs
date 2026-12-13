@@ -243,4 +243,37 @@ public sealed class MatBillTests : IDisposable
         Assert.Equal(["beleg.pdf"], saved.Receipts);
         Assert.Equal("%PDF beleg", File.ReadAllText(await ExpenseService.ReceiptFileAsync(expense.Id, "beleg.pdf")));
     }
+
+    [Fact]
+    public async Task A_document_of_a_matbill_library_goes_out_through_matbill_and_matbills_refusals_are_said_in_german()
+    {
+        await OpenAsync();
+        var customer = await CustomerService.SaveAsync(new Customer { Name = "Beispiel GmbH", City = "Musterstadt", Email = "kunde@beispiel.example" });
+        var invoice = await DocumentService.IssueAsync((await TestData.DraftAsync(customer, 100m)).Id);
+
+        var way = await InvoiceMailService.WayAsync();
+        Assert.Equal(MailWay.MatBill, way.Way);
+        Assert.Contains("Mailserver aus MatBills Einstellungen", way.Text);
+        _server.MailVia = "matcloud";
+        Assert.Contains("seine MatCloud", (await InvoiceMailService.WayAsync()).Text);
+
+        var draft = InvoiceMailService.DraftOf(invoice);
+        var sent = await InvoiceMailService.SendAsync(invoice.Id, draft with { Cc = "chef@beispiel.example" }, MailWay.MatBill);
+        var body = Assert.Single(_server.SentMails);
+        Assert.Equal("kunde@beispiel.example", body["to"]!.GetValue<string>());
+        Assert.Equal("chef@beispiel.example", body["cc"]!.GetValue<string>());
+        Assert.Equal(draft.Subject, body["subject"]!.GetValue<string>());
+        Assert.NotNull(sent.SentAt);
+        Assert.NotNull(DocumentService.Find(invoice.Id)!.SentAt);
+
+        _server.RefuseMail = "550 mailbox unavailable";
+        var refused = await Assert.ThrowsAsync<BusinessException>(() => InvoiceMailService.SendAsync(invoice.Id, draft, MailWay.MatBill));
+        Assert.Contains("550 mailbox unavailable", refused.Message);
+
+        // MatBill without mail: the next way (no MatCloud here: the mail program), and a send through MatBill is refused in words
+        _server.MailVia = "none";
+        Assert.Equal(MailWay.MailProgram, (await InvoiceMailService.WayAsync()).Way);
+        _server.RefuseMail = null;
+        Assert.Contains("versendet zurzeit keine Mails", (await Assert.ThrowsAsync<BusinessException>(() => InvoiceMailService.SendAsync(invoice.Id, draft, MailWay.MatBill))).Message);
+    }
 }
