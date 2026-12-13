@@ -123,7 +123,7 @@ src/MatBill           the app (Avalonia): App (start, single instance, setup, tr
                        (NSApplication activation policy, objc) –; off – no tray icon, closing ends MatBill like "Beenden" (MainWindow.ExitRequested →
                        App.ExitApplication), every start shows the window – also the restart after an update –, an ordinary Dock app; ApplyTrayIcon on
                        SettingsService.Changed – the TrayIcon object stays, notifications are MatNotification windows. The same option in every Thix app,
-                       ThixLauncher asks it)
+                       MatLauncher asks it)
 tests/                 MatBill.Tests (FakeCloud, FakeMatBill), MatBill.UiTests
 docs/                  FORMAT.md, MATBILL-API.md, images/ (snapshots)
 ```
