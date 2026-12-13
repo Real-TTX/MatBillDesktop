@@ -53,6 +53,8 @@ Every change through this API is done **as the client** ("API: MatBill auf ANNA-
 | `POST /documents/{id}/status` `{ "status": "Accepted" \| "Declined" \| "Open" }` | the answer to a quote → the document |
 | `POST /documents/{id}/invoice` | a draft invoice made from a quote (once; the quote becomes `Invoiced`) → the invoice |
 | `POST /documents/{id}/sent` | notes that it was sent → the document |
+| `GET /mail` | `{ available, via: "smtp" \| "matcloud" \| "none" }`: whether MatBill sends mail now (MatBill 0.1.105) |
+| `POST /documents/{id}/mail` `{ to?, cc?, subject?, text? }` | MatBill sends the issued document with its stored PDF (its own mail server or its MatCloud), writes it into the history, marks it sent → the document. `409 not_issued`, `422 no_address`, `503 mail_unavailable`, `502 send_failed` (reason in words) |
 | `GET /documents/{id}/pdf` | the stored PDF of an issued document; for a draft a preview with the stamp ENTWURF |
 | `PUT /recurring/{id}` · `DELETE /recurring/{id}` | the template of a series (MatBill runs the series itself, MatBill never does) |
 | `PUT /expenses/{id}` · `DELETE /expenses/{id}` | expenses |

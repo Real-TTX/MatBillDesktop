@@ -50,6 +50,9 @@ public sealed record MatBillDeviceToken(string Token, string? AccountName);
 /// <summary>An error of MatBill's API (<c>{ "error": "…", "message": "…", "current": … }</c>).</summary>
 internal sealed record MatBillError(string Error, string Message, JsonElement? Current);
 
+/// <summary>MatBill's answer to <c>GET /mail</c>: <see cref="Via"/> is <c>smtp</c>, <c>matcloud</c> or <c>none</c>.</summary>
+internal sealed record MatBillMailStatus(bool Available, string Via);
+
 /// <summary>
 /// The HTTP client of MatBill's API for apps (<c>/api/app/v1</c>, docs/MATBILL-API.md) with the API key of the library. The JSON is the library format
 /// (<see cref="LibraryFiles.Options"/>). An unreachable server is a <see cref="StorageException"/>; what MatBill refuses is a <see cref="BusinessException"/>
@@ -136,6 +139,9 @@ internal sealed class MatBillClient : IDisposable
     }
 
     public Task<Company> CompanyAsync(CancellationToken cancellationToken) => SendAsync<Company>(HttpMethod.Get, "company", null, cancellationToken);
+
+    /// <summary>Whether MatBill sends mail now and which way (its own mail server, MatCloud or none): <c>GET /mail</c>.</summary>
+    public Task<MatBillMailStatus> MailStatusAsync(CancellationToken cancellationToken) => SendAsync<MatBillMailStatus>(HttpMethod.Get, "mail", null, cancellationToken);
 
     public Task<MatBillChanges> ChangesAsync(string? cursor, CancellationToken cancellationToken) =>
         SendAsync<MatBillChanges>(HttpMethod.Get, string.IsNullOrEmpty(cursor) ? "changes" : $"changes?since={Uri.EscapeDataString(cursor)}", null, cancellationToken);
@@ -234,6 +240,7 @@ internal sealed class MatBillClient : IDisposable
                 HttpStatusCode.Forbidden when error?.Error == "app_not_allowed" => new StorageException(StorageErrorKind.AccessDenied, "Der API-Schlüssel darf in MatBill nicht wie ein Programm arbeiten – setze bei dem Client das Recht „Darf wie ein Programm alles lesen und ändern (ThixBill)“."),
                 HttpStatusCode.Forbidden => new StorageException(StorageErrorKind.AccessDenied, error?.Message ?? "MatBill erlaubt das nicht."),
                 HttpStatusCode.TooManyRequests => new StorageException(StorageErrorKind.Unreachable, "MatBill bremst: zu viele Anfragen. Gleich noch einmal."),
+                HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable when error?.Error is "send_failed" or "mail_unavailable" => new BusinessException(German(error)),
                 >= HttpStatusCode.InternalServerError => new StorageException(StorageErrorKind.Unreachable, $"MatBill hat einen Fehler ({(int)response.StatusCode})."),
                 _ => new BusinessException(German(error)),
             };
@@ -284,6 +291,10 @@ internal sealed class MatBillClient : IDisposable
         "partial_not_supported" => "MatBill kennt keine Teilzahlungen: gib den ganzen offenen Betrag an.",
         "in_use" => "Das wird in MatBill noch von einem Entwurf oder einer Serie verwendet.",
         "already_invoiced" => "Aus diesem Angebot wurde in MatBill schon eine Rechnung.",
+        "not_issued" => "Das Dokument ist in MatBill noch nicht ausgestellt.",
+        "no_address" => "Weder die Mail noch das Dokument in MatBill nennt eine Empfängeradresse.",
+        "mail_unavailable" => "MatBill versendet zurzeit keine Mails (kein Mailserver und keine MatCloud eingerichtet).",
+        "send_failed" => $"MatBill konnte die Mail nicht senden: {error.Message}",
         null => "MatBill hat das abgelehnt.",
         _ => $"MatBill: {error.Message}",
     };

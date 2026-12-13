@@ -165,6 +165,20 @@ internal sealed class MatBillSource(Library library, string? apiKey) : IBillSour
         return (result.Cancelled, result.Cancellation);
     }
 
+    /// <summary>Whether MatBill sends mail now (<c>GET /mail</c>).</summary>
+    internal Task<MatBillMailStatus> MailStatusAsync(CancellationToken cancellationToken) => _client.MailStatusAsync(cancellationToken);
+
+    /// <summary>
+    /// Sends an issued document with its stored PDF through MatBill (<c>POST /documents/{id}/mail</c>): MatBill writes the attempt into the document's
+    /// history and marks it as sent; the document it answers goes into the index.
+    /// </summary>
+    internal async Task<BillDocument> SendMailAsync(LibraryIndex index, Guid id, string to, string cc, string subject, string text, CancellationToken cancellationToken)
+    {
+        var sent = await _client.PostAsync<BillDocument>($"documents/{id:D}/mail", new { to, cc, subject, text }, cancellationToken);
+        Put(index, sent);
+        return sent;
+    }
+
     public async Task<BillDocument> ApplyAsync(LibraryIndex index, BillDocument changed, DocumentAction action, CancellationToken cancellationToken)
     {
         var id = changed.Id.ToString("D");
