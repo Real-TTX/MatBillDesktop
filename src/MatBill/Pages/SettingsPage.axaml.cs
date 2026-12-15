@@ -50,6 +50,8 @@ public partial class SettingsPage : UserControl
         });
         TrayRow.Description = TrayBehavior.Description;
         TraySwitch.IsCheckedChanged += (_, _) => Apply(() => SettingsService.Update(settings => settings with { MinimizeToTray = TraySwitch.IsChecked == true }));
+        LanguageRow.LanguageChanged += (_, language) => Apply(() => SettingsService.Update(settings => settings with { Language = language }));
+        LanguageRow.RestartRequested += (_, _) => App.Instance.Restart();
         ThemeChoice.SelectionChanged += (_, _) => Apply(() => SettingsService.Update(settings => settings with { Theme = (ThemeChoice)Math.Max(0, ThemeChoice.SelectedIndex) }));
         WatchIntervalBox.ValueChanged += (_, _) => Apply(() => SettingsService.Update(settings => settings with { WatchIntervalSeconds = Whole(WatchIntervalBox) }));
         NotifySeriesSwitch.IsCheckedChanged += (_, _) => Apply(() => SettingsService.Update(settings => settings with { NotifySeries = NotifySeriesSwitch.IsChecked == true }));
@@ -115,6 +117,7 @@ public partial class SettingsPage : UserControl
             AutostartSwitch.IsEnabled = AutostartService.IsSupported && !locked;
             TraySwitch.IsChecked = settings.MinimizeToTray;
             ThemeChoice.SelectedIndex = (int)settings.Theme;
+            LanguageRow.Show(settings.Language);
             WatchIntervalBox.Value = settings.WatchIntervalSeconds;
             NotifySeriesSwitch.IsChecked = settings.NotifySeries;
             ExportFolderRow.Description = settings.ExportFolder.Length > 0 ? settings.ExportFolder : "Noch kein Export – der erste schlägt den Dokumente-Ordner vor.";
@@ -122,7 +125,7 @@ public partial class SettingsPage : UserControl
             AutoInstallSwitch.IsChecked = settings.InstallUpdatesAutomatically;
             foreach (var control in new Control[]
                      {
-                         TraySwitch, ThemeChoice, WatchIntervalBox, NotifySeriesSwitch, ResetButton,
+                         TraySwitch, ThemeChoice, LanguageRow, WatchIntervalBox, NotifySeriesSwitch, ResetButton,
                      })
             {
                 control.IsEnabled = !locked;
