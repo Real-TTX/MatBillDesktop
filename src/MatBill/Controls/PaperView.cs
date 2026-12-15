@@ -23,7 +23,7 @@ public sealed class PaperView : UserControl
         _message.Themed("MatText.Muted");
         var desk = new Border { Child = new Panel { Children = { _message, _pages } } }.Use(Border.BackgroundProperty, "Mat.Bg2");
         Content = new ScrollViewer { Content = desk, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
-        AutomationProperties.SetName(this, "Vorschau");
+        AutomationProperties.SetName(this, T("Vorschau", "Preview"));
     }
 
     /// <summary>The largest width of a page (device-independent pixels).</summary>
@@ -35,7 +35,7 @@ public sealed class PaperView : UserControl
     public async Task ShowAsync(Func<Task<IReadOnlyList<byte[]>>> render)
     {
         var ticket = ++_shown;
-        _message.Text = "Vorschau wird gezeichnet …";
+        _message.Text = T("Vorschau wird gezeichnet …", "Drawing the preview …");
         _message.IsVisible = _pages.Children.Count == 0;
         try
         {
@@ -61,7 +61,7 @@ public sealed class PaperView : UserControl
         {
             if (ticket == _shown)
             {
-                _message.Text = $"Die Vorschau ging nicht: {exception.Message}";
+                _message.Text = F("Die Vorschau ging nicht: {0}", "The preview didn’t work: {0}", exception.Message);
                 _message.IsVisible = true;
             }
         }

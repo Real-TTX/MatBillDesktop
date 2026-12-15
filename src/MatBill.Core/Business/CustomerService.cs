@@ -27,29 +27,29 @@ public static partial class CustomerService
         var name = customer.Name.Trim();
         if (name.Length == 0)
         {
-            throw new BusinessException("Gib den Namen der Firma oder der Person an.", nameof(Customer.Name));
+            throw new BusinessException(T("Gib den Namen der Firma oder der Person an.", "Enter the name of the company or person."), nameof(Customer.Name));
         }
 
         if (name.Length > 200)
         {
-            throw new BusinessException("Der Name ist zu lang (höchstens 200 Zeichen).", nameof(Customer.Name));
+            throw new BusinessException(T("Der Name ist zu lang (höchstens 200 Zeichen).", "The name is too long (at most 200 characters)."), nameof(Customer.Name));
         }
 
         var email = customer.Email.Trim();
         if (email.Length > 0 && !EmailRegex().IsMatch(email))
         {
-            throw new BusinessException("Diese E-Mail-Adresse sieht nicht richtig aus.", nameof(Customer.Email));
+            throw new BusinessException(T("Diese E-Mail-Adresse sieht nicht richtig aus.", "This email address doesn’t look right."), nameof(Customer.Email));
         }
 
         if (customer.PaymentTermDays is < 0 or > 365)
         {
-            throw new BusinessException("Das Zahlungsziel liegt zwischen 0 und 365 Tagen.", nameof(Customer.PaymentTermDays));
+            throw new BusinessException(T("Das Zahlungsziel liegt zwischen 0 und 365 Tagen.", "Payment terms are between 0 and 365 days."), nameof(Customer.PaymentTermDays));
         }
 
         var number = customer.Number.Trim();
         if (number.Length > 0 && session.Index.All<Customer>().Any(other => other.Id != customer.Id && other.Number.Equals(number, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new BusinessException($"Die Kundennummer {number} hat schon ein anderer Kunde.", nameof(Customer.Number));
+            throw new BusinessException(F("Die Kundennummer {0} hat schon ein anderer Kunde.", "Another customer already has the customer number {0}.", number), nameof(Customer.Number));
         }
 
         return await session.ChangeOneByOneAsync(async () =>
@@ -87,15 +87,15 @@ public static partial class CustomerService
         var session = LibraryService.RequireSession();
         session.EnsureWritable();
         AccessPolicy.EnsureDeleteAllowed();
-        var customer = Find(id) ?? throw new BusinessException("Diesen Kunden gibt es nicht mehr.");
+        var customer = Find(id) ?? throw new BusinessException(T("Diesen Kunden gibt es nicht mehr.", "This customer no longer exists."));
         if (session.Index.All<BillDocument>().Any(document => document.CustomerId == id && document.IsDraft))
         {
-            throw new BusinessException($"„{customer.Name}“ hat noch Entwürfe. Stelle sie aus oder lösche sie – oder archiviere den Kunden.");
+            throw new BusinessException(F("„{0}“ hat noch Entwürfe. Stelle sie aus oder lösche sie – oder archiviere den Kunden.", "“{0}” still has drafts. Issue or delete them – or archive the customer.", customer.Name));
         }
 
         if (session.Index.All<RecurringInvoice>().Any(series => series.CustomerId == id && series.Status != RecurringStatus.Ended))
         {
-            throw new BusinessException($"„{customer.Name}“ hat eine laufende Serie. Beende sie – oder archiviere den Kunden.");
+            throw new BusinessException(F("„{0}“ hat eine laufende Serie. Beende sie – oder archiviere den Kunden.", "“{0}” has an active recurring invoice. End it – or archive the customer.", customer.Name));
         }
 
         await session.ChangeOneByOneAsync(async () =>
@@ -127,12 +127,12 @@ public static class ProductService
         var name = product.Name.Trim();
         if (name.Length == 0)
         {
-            throw new BusinessException("Gib dem Artikel einen Namen.", nameof(Product.Name));
+            throw new BusinessException(T("Gib dem Artikel einen Namen.", "Give the product a name."), nameof(Product.Name));
         }
 
         if (product.TaxRate is < 0 or > 100)
         {
-            throw new BusinessException("Der Steuersatz liegt zwischen 0 und 100 %.", nameof(Product.TaxRate));
+            throw new BusinessException(T("Der Steuersatz liegt zwischen 0 und 100 %.", "The tax rate is between 0 and 100%."), nameof(Product.TaxRate));
         }
 
         var saved = await session.ChangeOneByOneAsync(() => session.Source.SaveAsync(session.Index, product with
@@ -152,7 +152,7 @@ public static class ProductService
         var session = LibraryService.RequireSession();
         session.EnsureWritable();
         AccessPolicy.EnsureDeleteAllowed();
-        var product = Find(id) ?? throw new BusinessException("Diesen Artikel gibt es nicht mehr.");
+        var product = Find(id) ?? throw new BusinessException(T("Diesen Artikel gibt es nicht mehr.", "This product no longer exists."));
         await session.ChangeOneByOneAsync(async () =>
         {
             await session.Source.DeleteAsync(session.Index, product, session.Stopping);

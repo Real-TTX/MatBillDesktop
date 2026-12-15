@@ -76,7 +76,7 @@ public static class ReportService
         var expenses = session.Index.All<Expense>().Where(expense => expense.Date.Year == year).OrderBy(expense => expense.Date).ToList();
         if (invoices.Count == 0 && expenses.Count == 0)
         {
-            throw new BusinessException($"Für {year} gibt es weder Rechnungen noch Ausgaben.");
+            throw new BusinessException(F("Für {0} gibt es weder Rechnungen noch Ausgaben.", "There are no invoices or expenses for {0}.", year));
         }
 
         var temporary = zipFile + ".part";

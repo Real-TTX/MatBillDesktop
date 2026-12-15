@@ -35,7 +35,7 @@ public sealed class BillSidebar : Border
     private readonly StackPanel _years = new() { Spacing = 1 };
     private readonly StackPanel _bottom = new() { Spacing = 2 };
     private readonly HashSet<int> _expanded = [];
-    private readonly Button _addDocument = AddButton("Neue Rechnung");
+    private readonly Button _addDocument = AddButton(T("Neue Rechnung", "New invoice"));
     private readonly TextBlock _versionText = new() { TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly Button _version = new() { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _updateText = new() { TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
@@ -55,20 +55,20 @@ public sealed class BillSidebar : Border
         this.Use(BackgroundProperty, "Mat.NavBg");
         this.Use(BorderBrushProperty, "Mat.Border");
         var command = Ui.CommandKey.Name;
-        _main.Children.Add(Item(OverviewKey, "dashboard", "Übersicht", $"{command}+1"));
-        _main.Children.Add(Header(Item(InvoicesKey, "file-text", "Rechnungen", $"{command}+2"), _addDocument));
-        _main.Children.Add(Item(QuotesKey, "file", "Angebote", $"{command}+3"));
-        _main.Children.Add(Item(RecurringKey, "refresh", "Serien"));
-        _main.Children.Add(Item(ExpensesKey, "currency", "Ausgaben", $"{command}+4"));
-        _main.Children.Add(Item(CustomersKey, "users", "Kunden", $"{command}+5"));
-        _main.Children.Add(Item(ProductsKey, "box", "Artikel"));
-        _yearsHeader = new TextBlock { Text = "Ablage", FontSize = MatTokens.Type.FsXs, FontWeight = FontWeight.SemiBold, Margin = new Thickness(12, 4, 0, 6) }.Themed("MatText.Muted");
+        _main.Children.Add(Item(OverviewKey, "dashboard", T("Übersicht", "Overview"), $"{command}+1"));
+        _main.Children.Add(Header(Item(InvoicesKey, "file-text", T("Rechnungen", "Invoices"), $"{command}+2"), _addDocument));
+        _main.Children.Add(Item(QuotesKey, "file", T("Angebote", "Quotes"), $"{command}+3"));
+        _main.Children.Add(Item(RecurringKey, "refresh", T("Serien", "Recurring")));
+        _main.Children.Add(Item(ExpensesKey, "currency", T("Ausgaben", "Expenses"), $"{command}+4"));
+        _main.Children.Add(Item(CustomersKey, "users", T("Kunden", "Customers"), $"{command}+5"));
+        _main.Children.Add(Item(ProductsKey, "box", T("Artikel", "Products")));
+        _yearsHeader = new TextBlock { Text = T("Ablage", "Archive"), FontSize = MatTokens.Type.FsXs, FontWeight = FontWeight.SemiBold, Margin = new Thickness(12, 4, 0, 6) }.Themed("MatText.Muted");
         _addDocument.Click += (_, _) => AddDocumentRequested?.Invoke(this, EventArgs.Empty);
-        _bottom.Children.Add(Item(ExportKey, "export", "Export"));
-        _bottom.Children.Add(Item(LibrariesKey, "database", "Bibliotheken"));
-        _bottom.Children.Add(Item(CompanyKey, "briefcase", "Firma"));
+        _bottom.Children.Add(Item(ExportKey, "export", T("Export", "Export")));
+        _bottom.Children.Add(Item(LibrariesKey, "database", T("Bibliotheken", "Libraries")));
+        _bottom.Children.Add(Item(CompanyKey, "briefcase", T("Firma", "Company")));
         _bottom.Children.Add(Line());
-        _bottom.Children.Add(Item(SettingsKey, "settings", "Einstellungen", $"{command}+,"));
+        _bottom.Children.Add(Item(SettingsKey, "settings", T("Einstellungen", "Settings"), $"{command}+,"));
 
         var scrolled = new StackPanel { Children = { _main, Line(), _yearsHeader, _years } };
         var scroll = new ScrollViewer { Content = scrolled, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Margin = new Thickness(0, 0, -8, 0), Padding = new Thickness(0, 0, 8, 0) };
@@ -88,7 +88,7 @@ public sealed class BillSidebar : Border
         dock.Children.Add(Ui.Docked(foot, Dock.Bottom));
         dock.Children.Add(scroll);
         Child = dock;
-        AutomationProperties.SetName(this, "Menü");
+        AutomationProperties.SetName(this, T("Menü", "Menu"));
         Refresh();
     }
 
@@ -129,7 +129,7 @@ public sealed class BillSidebar : Border
         set
         {
             _update.IsVisible = value is not null;
-            _updateText.Text = value is null ? "" : $"Update auf {value}";
+            _updateText.Text = value is null ? "" : F("Update auf {0}", "Update to {0}", value);
             Refresh();
         }
     }
@@ -257,7 +257,7 @@ public sealed class BillSidebar : Border
                 continue;
             }
 
-            foreach (var (part, icon, label) in new[] { ("invoices", "file-text", "Rechnungen"), ("quotes", "file", "Angebote"), ("expenses", "currency", "Ausgaben") })
+            foreach (var (part, icon, label) in new[] { ("invoices", "file-text", T("Rechnungen", "Invoices")), ("quotes", "file", T("Angebote", "Quotes")), ("expenses", "currency", T("Ausgaben", "Expenses")) })
             {
                 var child = Item(YearKey(year, part), icon, label, isSmall: true);
                 child.Margin = new Thickness(28, 0, 0, 0);
@@ -308,8 +308,8 @@ public sealed class BillSidebar : Border
         ToolTip.SetTip(_version, MatVersion.Format(Version, Channel));
         _update.IsVisible = _updateText.Text is { Length: > 0 };
         _fold.Content = new MatIcon { Icon = "sidebar", Size = 18 };
-        ToolTip.SetTip(_fold, _isFolded ? $"Menü öffnen ({FoldShortcut})" : $"Menü einklappen ({FoldShortcut})");
-        AutomationProperties.SetName(_fold, _isFolded ? "Menü öffnen" : "Menü einklappen");
+        ToolTip.SetTip(_fold, _isFolded ? F("Menü öffnen ({0})", "Open menu ({0})", FoldShortcut) : F("Menü einklappen ({0})", "Collapse menu ({0})", FoldShortcut));
+        AutomationProperties.SetName(_fold, _isFolded ? T("Menü öffnen", "Open menu") : T("Menü einklappen", "Collapse menu"));
         Grid.SetColumn(_fold, _isFolded ? 0 : 1);
         _version.IsVisible = !_isFolded;
     }

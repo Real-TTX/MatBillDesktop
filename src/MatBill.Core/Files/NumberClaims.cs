@@ -58,7 +58,7 @@ public static class NumberClaims
             }
         }
 
-        throw new IOException($"Für das Muster „{pattern}“ ist keine Nummer mehr frei.");
+        throw new IOException(F("Für das Muster „{0}“ ist keine Nummer mehr frei.", "The pattern “{0}” has no free number left.", pattern));
     }
 
     /// <summary>Gives a number back that was taken for a document which then could not be written (the claim of that record only).</summary>

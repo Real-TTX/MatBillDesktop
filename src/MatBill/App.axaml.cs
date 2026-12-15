@@ -109,8 +109,8 @@ public partial class App : Application
     {
         if (await Task.Run(() => CloudSyncService.ConnectFromLauncherAsync()) is { } account)
         {
-            Ui.Post(() => _trayIcon?.ShowNotification("Mit der MatCloud verbunden",
-                $"MatBill gleicht deine Bibliotheken jetzt mit der MatCloud ab (Konto {account}, angemeldet von MatLauncher)."));
+            Ui.Post(() => _trayIcon?.ShowNotification(T("Mit der MatCloud verbunden", "Connected to MatCloud"),
+                F("MatBill gleicht deine Bibliotheken jetzt mit der MatCloud ab (Konto {0}, angemeldet von MatLauncher).", "MatBill now syncs your libraries with MatCloud (account {0}, signed in by MatLauncher).", account)));
         }
     }
 
@@ -141,8 +141,10 @@ public partial class App : Application
                 return;
             }
 
-            _trayIcon?.ShowNotification(run.Problems.Count > 0 ? "Eine Serie konnte keine Rechnung erstellen" : "Serien haben Rechnungen erstellt",
-                run.Problems.Count > 0 ? string.Join(" ", run.Problems) : $"{run.Created} {(run.Created == 1 ? "Rechnung" : "Rechnungen")}{(run.Issued > 0 ? $", {run.Issued} ausgestellt" : " als Entwurf")}.");
+            _trayIcon?.ShowNotification(run.Problems.Count > 0 ? T("Eine Serie konnte keine Rechnung erstellen", "A recurring invoice could not create an invoice") : T("Serien haben Rechnungen erstellt", "Recurring invoices have created invoices"),
+                run.Problems.Count > 0 ? string.Join(" ", run.Problems)
+                    : (run.Created == 1 ? T("1 Rechnung", "1 invoice") : F("{0} Rechnungen", "{0} invoices", run.Created))
+                      + (run.Issued > 0 ? F(", {0} ausgestellt", ", {0} issued", run.Issued) : T(" als Entwurf", " as drafts")) + ".");
         });
         if (!SettingsService.Get().FirstStartDone)
         {
@@ -190,7 +192,7 @@ public partial class App : Application
             _trayIcon?.SetUpdateAvailable(result.IsUpdateAvailable);
             if (result is { IsUpdateAvailable: true, Manifest: { } manifest } && !SettingsService.Get().InstallUpdatesAutomatically)
             {
-                _trayIcon?.ShowNotification("Update verfügbar", $"{AppInfo.DisplayName} {manifest.Version} kann installiert werden (Einstellungen › Updates).");
+                _trayIcon?.ShowNotification(T("Update verfügbar", "Update available"), F("{0} {1} kann installiert werden (Einstellungen › Updates).", "{0} {1} can be installed (Settings › Updates).", AppInfo.DisplayName, manifest.Version));
             }
         };
         UpdateCoordinator.Start();
@@ -200,7 +202,7 @@ public partial class App : Application
         {
             if (status.State == LibraryState.Offline && _mainWindow is not { IsVisible: true, IsActive: true })
             {
-                Ui.Post(() => _trayIcon?.ShowNotification("Bibliothek nicht erreichbar", status.Message, isWarning: true));
+                Ui.Post(() => _trayIcon?.ShowNotification(T("Bibliothek nicht erreichbar", "Library unreachable"), status.Message, isWarning: true));
             }
         };
 
@@ -472,6 +474,6 @@ public partial class App : Application
             return;
         }
 
-        _trayIcon?.ShowNotification("Unerwarteter Fehler", $"{e.Exception.Message} – Details im Protokoll ({AppPaths.LogDirectory}).", isWarning: true);
+        _trayIcon?.ShowNotification(T("Unerwarteter Fehler", "Unexpected error"), F("{0} – Details im Protokoll ({1}).", "{0} – details in the log ({1}).", e.Exception.Message, AppPaths.LogDirectory), isWarning: true);
     }
 }

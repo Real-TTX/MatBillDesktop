@@ -30,7 +30,7 @@ internal sealed class MatBillSource(Library library, string? apiKey) : IBillSour
     {
         if (string.IsNullOrEmpty(apiKey))
         {
-            throw new StorageException(StorageErrorKind.Authentication, "Für diese Bibliothek ist auf diesem Computer kein API-Schlüssel gespeichert. Trage ihn in der Bibliothek ein.");
+            throw new StorageException(StorageErrorKind.Authentication, T("Für diese Bibliothek ist auf diesem Computer kein API-Schlüssel gespeichert. Trage ihn in der Bibliothek ein.", "No API key is stored on this computer for this library. Enter it in the library."));
         }
 
         await _client.InfoAsync(cancellationToken);
@@ -199,7 +199,7 @@ internal sealed class MatBillSource(Library library, string? apiKey) : IBillSour
     {
         await _client.DeleteAsync($"documents/{id}/payments/{paymentId:D}", cancellationToken);
         await PollAsync(index, cancellationToken);
-        return index.Find<BillDocument>(Guid.Parse(id)) ?? throw new BusinessException("Die Rechnung gibt es in MatBill nicht mehr.");
+        return index.Find<BillDocument>(Guid.Parse(id)) ?? throw new BusinessException(T("Die Rechnung gibt es in MatBill nicht mehr.", "The invoice no longer exists in MatBill."));
     }
 
     public async Task<BillDocument> InvoiceQuoteAsync(LibraryIndex index, BillDocument quote, BillDocument invoice, CancellationToken cancellationToken)
@@ -216,7 +216,7 @@ internal sealed class MatBillSource(Library library, string? apiKey) : IBillSour
     public Task<string> NextCustomerNumberAsync(string pattern, Guid customerId, CancellationToken cancellationToken) => Task.FromResult("");
 
     public Task<Company> SaveCompanyAsync(LibraryIndex index, Company company, long expectedRevision, CancellationToken cancellationToken) =>
-        throw new BusinessException("Die Firmendaten einer MatBill-Bibliothek änderst du in MatBill.");
+        throw new BusinessException(T("Die Firmendaten einer MatBill-Bibliothek änderst du in MatBill.", "You change the company details of a MatBill library in MatBill."));
 
     public async Task<LogoImage?> ReadLogoAsync(LibraryIndex index, CancellationToken cancellationToken)
     {
@@ -231,7 +231,7 @@ internal sealed class MatBillSource(Library library, string? apiKey) : IBillSour
     }
 
     public Task<Company> SaveLogoAsync(LibraryIndex index, byte[]? bytes, string extension, CancellationToken cancellationToken) =>
-        throw new BusinessException("Das Logo einer MatBill-Bibliothek änderst du in MatBill.");
+        throw new BusinessException(T("Das Logo einer MatBill-Bibliothek änderst du in MatBill.", "You change the logo of a MatBill library in MatBill."));
 
     public async Task<Expense> AddReceiptAsync(LibraryIndex index, Expense expense, string sourceFile, CancellationToken cancellationToken)
     {
@@ -249,7 +249,7 @@ internal sealed class MatBillSource(Library library, string? apiKey) : IBillSour
         }
 
         var file = await _client.GetBytesAsync($"expenses/{expense.Id:D}/receipts/{Uri.EscapeDataString(name)}", cancellationToken)
-            ?? throw new BusinessException($"Den Beleg „{name}“ gibt es in MatBill nicht mehr.");
+            ?? throw new BusinessException(F("Den Beleg „{0}“ gibt es in MatBill nicht mehr.", "The receipt “{0}” no longer exists in MatBill.", name));
         LibraryFiles.WriteBytes(target, file.Bytes);
         return target;
     }

@@ -15,20 +15,20 @@ namespace MatBill.Pages;
 /// <summary>The customers: search, kind and archive filter, sort above; the list; Neu, Bearbeiten, Neue Rechnung, Neues Angebot and – apart – Löschen below.</summary>
 public sealed class CustomersPage : UserControl
 {
-    private readonly PageFrame _frame = new("Kunden", "Wer deine Rechnungen bekommt. Ein Dokument übernimmt die Anschrift beim Schreiben – eine spätere Änderung ändert keine ausgestellte Rechnung.");
+    private readonly PageFrame _frame = new(T("Kunden", "Customers"), T("Wer deine Rechnungen bekommt. Ein Dokument übernimmt die Anschrift beim Schreiben – eine spätere Änderung ändert keine ausgestellte Rechnung.", "Who gets your invoices. A document takes the address when it is written – a later change never alters an issued invoice."));
     private readonly EntryList<Customer> _list;
-    private readonly Button _new = Ui.Button("plus", "Neuer Kunde", "MatButton.Primary");
-    private readonly Button _edit = Ui.Button("edit", "Bearbeiten");
-    private readonly Button _invoice = Ui.Button("file-text", "Neue Rechnung");
-    private readonly Button _quote = Ui.Button("file", "Neues Angebot");
-    private readonly Button _delete = Ui.Button("trash", "Löschen", "MatButton.Danger");
+    private readonly Button _new = Ui.Button("plus", T("Neuer Kunde", "New customer"), "MatButton.Primary");
+    private readonly Button _edit = Ui.Button("edit", T("Bearbeiten", "Edit"));
+    private readonly Button _invoice = Ui.Button("file-text", T("Neue Rechnung", "New invoice"));
+    private readonly Button _quote = Ui.Button("file", T("Neues Angebot", "New quote"));
+    private readonly Button _delete = Ui.Button("trash", T("Löschen", "Delete"), "MatButton.Danger");
 
     public CustomersPage()
     {
-        _list = new EntryList<Customer>("Kunden suchen", "Kunden", () => CustomerService.List(), Matches, customer => customer.Id);
-        var kind = _list.Toolbar.AddChoice("Art", ["Alle Arten", "Firmen", "Personen"], 150);
-        var archived = _list.Toolbar.AddSwitch("Archivierte zeigen");
-        var sort = _list.Toolbar.AddChoice("Sortierung", ["Name", "Kundennummer", "Ort"], 150);
+        _list = new EntryList<Customer>(T("Kunden suchen", "Search customers"), T("Kunden", "Customers"), () => CustomerService.List(), Matches, customer => customer.Id);
+        var kind = _list.Toolbar.AddChoice(T("Art", "Type"), [T("Alle Arten", "All types"), T("Firmen", "Companies"), T("Personen", "People")], 150);
+        var archived = _list.Toolbar.AddSwitch(T("Archivierte zeigen", "Show archived"));
+        var sort = _list.Toolbar.AddChoice(T("Sortierung", "Sort"), ["Name", T("Kundennummer", "Customer number"), T("Ort", "City")], 150);
         _list.Arrange = entries =>
         {
             var shown = entries.Where(customer => archived.IsChecked == true || !customer.IsArchived)
@@ -41,12 +41,12 @@ public sealed class CustomersPage : UserControl
             };
         };
         _list.Table
-            .AddColumn("Kunde", "3*", Cell)
-            .AddColumn("Nummer", "110", customer => DataTable<Customer>.TextCell(customer.Number, "Mat.TextMuted"))
-            .AddColumn("Ort", "2*", customer => DataTable<Customer>.TextCell(customer.AddressLine, "Mat.TextMuted"))
-            .AddColumn("E-Mail", "2*", customer => DataTable<Customer>.TextCell(customer.Email, "Mat.TextMuted"))
-            .AddColumn("Offen", "120", customer => DataTable<Customer>.TextCell(OpenOf(customer) is var open && open > 0 ? BillCells.Money(open) : "–"), alignRight: true);
-        _list.Table.EmptyText = "Noch kein Kunde – lege einen an.";
+            .AddColumn(T("Kunde", "Customer"), "3*", Cell)
+            .AddColumn(T("Nummer", "Number"), "110", customer => DataTable<Customer>.TextCell(customer.Number, "Mat.TextMuted"))
+            .AddColumn(T("Ort", "City"), "2*", customer => DataTable<Customer>.TextCell(customer.AddressLine, "Mat.TextMuted"))
+            .AddColumn(T("E-Mail", "Email"), "2*", customer => DataTable<Customer>.TextCell(customer.Email, "Mat.TextMuted"))
+            .AddColumn(T("Offen", "Outstanding"), "120", customer => DataTable<Customer>.TextCell(OpenOf(customer) is var open && open > 0 ? BillCells.Money(open) : "–"), alignRight: true);
+        _list.Table.EmptyText = T("Noch kein Kunde – lege einen an.", "No customers yet – add one.");
         _list.Table.ItemActivated += (_, customer) => Ui.MainOf(this)?.ShowCustomerForm(customer.Id);
         _list.Table.SelectionChanged += (_, _) => UpdateActions();
         _new.Click += (_, _) => Ui.MainOf(this)?.ShowCustomerForm(null);
@@ -57,7 +57,7 @@ public sealed class CustomersPage : UserControl
         {
             if (_list.Table.SelectedItem is { } customer && await CustomerForm.ConfirmDeleteAsync(this, customer))
             {
-                await PageActions.RunAsync(_frame.Message, () => CustomerService.DeleteAsync(customer.Id), $"„{customer.Name}“ liegt im Papierkorb der Bibliothek.");
+                await PageActions.RunAsync(_frame.Message, () => CustomerService.DeleteAsync(customer.Id), F("„{0}“ liegt im Papierkorb der Bibliothek.", "“{0}” is in the library’s trash.", customer.Name));
                 Refresh();
             }
         };
@@ -116,7 +116,7 @@ public sealed class CustomersPage : UserControl
         var tile = Ui.IconTile(customer.Kind == CustomerKind.Person ? "user" : "briefcase", 32, 16);
         tile.Margin = new Thickness(0, 0, 12, 0);
         var name = new TextBlock { Text = customer.Name, FontWeight = FontWeight.Medium, TextTrimming = TextTrimming.CharacterEllipsis };
-        var line = new TextBlock { Text = customer.IsArchived ? "archiviert" : customer.ContactName, FontSize = MatTokens.Type.FsXs, TextTrimming = TextTrimming.CharacterEllipsis }.Themed("MatText.Muted");
+        var line = new TextBlock { Text = customer.IsArchived ? T("archiviert", "archived") : customer.ContactName, FontSize = MatTokens.Type.FsXs, TextTrimming = TextTrimming.CharacterEllipsis }.Themed("MatText.Muted");
         return new DockPanel { Children = { Ui.Docked(tile, Dock.Left), new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { name, line } } } };
     }
 }
@@ -124,16 +124,16 @@ public sealed class CustomersPage : UserControl
 /// <summary>A customer in tabs: Allgemein (kind, name, contact), Anschrift, Rechnung (term, VAT id, buyer reference) and Dokumente (what the customer got).</summary>
 public sealed class CustomerForm : UserControl
 {
-    private readonly PageFrame _frame = new("Neuer Kunde");
+    private readonly PageFrame _frame = new(T("Neuer Kunde", "New customer"));
     private readonly FormFields _fields = new();
     private readonly TabControl _tabs = new();
-    private readonly TabItem _generalTab = new() { Header = "Allgemein" };
-    private readonly TabItem _addressTab = new() { Header = "Anschrift" };
-    private readonly TabItem _billingTab = new() { Header = "Rechnung" };
-    private readonly TabItem _documentsTab = new() { Header = "Dokumente" };
-    private readonly ChoiceCards _kind = new("Art", [
-        new CardChoice("company", "briefcase", "Firma", "Ein Unternehmen, eine Behörde, ein Verein."),
-        new CardChoice("person", "user", "Person", "Eine Privatperson."),
+    private readonly TabItem _generalTab = new() { Header = T("Allgemein", "General") };
+    private readonly TabItem _addressTab = new() { Header = T("Anschrift", "Address") };
+    private readonly TabItem _billingTab = new() { Header = T("Rechnung", "Billing") };
+    private readonly TabItem _documentsTab = new() { Header = T("Dokumente", "Documents") };
+    private readonly ChoiceCards _kind = new(T("Art", "Type"), [
+        new CardChoice("company", "briefcase", T("Firma", "Company"), T("Ein Unternehmen, eine Behörde, ein Verein.", "A business, an authority, an association.")),
+        new CardChoice("person", "user", "Person", T("Eine Privatperson.", "A private individual.")),
     ]);
     private readonly TextBox _name = new();
     private readonly TextBox _number = new();
@@ -145,40 +145,40 @@ public sealed class CustomerForm : UserControl
     private readonly TextBox _postalCode = new();
     private readonly TextBox _city = new();
     private readonly TextBox _country = new();
-    private readonly TextBox _term = new() { Watermark = "leer: wie in der Firma" };
+    private readonly TextBox _term = new() { Watermark = T("leer: wie in der Firma", "empty: as for the company") };
     private readonly TextBox _vatId = new();
     private readonly TextBox _buyerReference = new();
     private readonly TextBox _note = new() { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 76 };
     private readonly ToggleSwitch _archived = new() { OnContent = "", OffContent = "" };
-    private readonly DataTable<BillDocument> _documents = new("Dokumente");
-    private readonly Button _save = Ui.Button("save", "Speichern", "MatButton.Primary");
-    private readonly Button _back = Ui.Button("back", "Zurück");
-    private readonly Button _delete = Ui.Button("trash", "Löschen", "MatButton.Danger");
+    private readonly DataTable<BillDocument> _documents = new(T("Dokumente", "Documents"));
+    private readonly Button _save = Ui.Button("save", T("Speichern", "Save"), "MatButton.Primary");
+    private readonly Button _back = Ui.Button("back", T("Zurück", "Back"));
+    private readonly Button _delete = Ui.Button("trash", T("Löschen", "Delete"), "MatButton.Danger");
     private readonly Button _openInMatBill;
     private Customer _customer = new();
 
     public CustomerForm()
     {
         _openInMatBill = OpenInMatBill.Create(() => _customer);
-        foreach (var (box, name) in new (Control, string)[] { (_name, "Name"), (_number, "Kundennummer"), (_contact, "Ansprechpartner"), (_email, "E-Mail"), (_phone, "Telefon"),
-                     (_street, "Straße"), (_postalCode, "PLZ"), (_city, "Ort"), (_country, "Land"), (_term, "Zahlungsziel"), (_vatId, "USt-IdNr."), (_buyerReference, "Leitweg-ID"), (_note, "Notiz"), (_archived, "Archiviert") })
+        foreach (var (box, name) in new (Control, string)[] { (_name, "Name"), (_number, T("Kundennummer", "Customer number")), (_contact, T("Ansprechpartner", "Contact person")), (_email, T("E-Mail", "Email")), (_phone, T("Telefon", "Phone")),
+                     (_street, T("Straße", "Street")), (_postalCode, T("PLZ", "Postal code")), (_city, T("Ort", "City")), (_country, T("Land", "Country")), (_term, T("Zahlungsziel", "Payment terms")), (_vatId, T("USt-IdNr.", "VAT ID")), (_buyerReference, T("Leitweg-ID", "Leitweg ID")), (_note, T("Notiz", "Note")), (_archived, T("Archiviert", "Archived")) })
         {
             AutomationProperties.SetName(box, name);
         }
 
-        _contactField = _fields.Add(nameof(Customer.ContactName), "Ansprechpartner", _contact, "„z. Hd.“ auf dem Dokument.", _generalTab);
+        _contactField = _fields.Add(nameof(Customer.ContactName), T("Ansprechpartner", "Contact person"), _contact, T("„z. Hd.“ auf dem Dokument.", "Printed as “z. Hd.” (attention) on the document."), _generalTab);
         _kind.SelectionChanged += (_, _) => _contactField.IsVisible = _kind.SelectedKey != "person";
         _generalTab.Content = PageFrame.FormBody(new StackPanel
         {
             Spacing = 4,
             Children =
             {
-                _fields.Add(nameof(Customer.Kind), "Art", _kind, tab: _generalTab),
-                FormFields.Pair(_fields.Add(nameof(Customer.Name), "Name", _name, tab: _generalTab), _fields.Add(nameof(Customer.Number), "Kundennummer", _number, "Leer: die nächste aus dem Nummernkreis.", _generalTab)),
+                _fields.Add(nameof(Customer.Kind), T("Art", "Type"), _kind, tab: _generalTab),
+                FormFields.Pair(_fields.Add(nameof(Customer.Name), "Name", _name, tab: _generalTab), _fields.Add(nameof(Customer.Number), T("Kundennummer", "Customer number"), _number, T("Leer: die nächste aus dem Nummernkreis.", "Empty: the next one from the number range."), _generalTab)),
                 _contactField,
-                FormFields.Pair(_fields.Add(nameof(Customer.Email), "E-Mail", _email, tab: _generalTab), _fields.Add(nameof(Customer.Phone), "Telefon", _phone, tab: _generalTab)),
-                _fields.Add(nameof(Customer.Note), "Notiz", _note, tab: _generalTab),
-                FormFields.SwitchRow("Archiviert", "Wird bei neuen Dokumenten nicht mehr angeboten; seine Dokumente bleiben.", _archived, isLast: true),
+                FormFields.Pair(_fields.Add(nameof(Customer.Email), T("E-Mail", "Email"), _email, tab: _generalTab), _fields.Add(nameof(Customer.Phone), T("Telefon", "Phone"), _phone, tab: _generalTab)),
+                _fields.Add(nameof(Customer.Note), T("Notiz", "Note"), _note, tab: _generalTab),
+                FormFields.SwitchRow(T("Archiviert", "Archived"), T("Wird bei neuen Dokumenten nicht mehr angeboten; seine Dokumente bleiben.", "No longer offered for new documents; its documents stay."), _archived, isLast: true),
             },
         });
         _addressTab.Content = PageFrame.FormBody(new StackPanel
@@ -186,9 +186,9 @@ public sealed class CustomerForm : UserControl
             Spacing = 4,
             Children =
             {
-                _fields.Add(nameof(Customer.Street), "Straße und Hausnummer", _street, tab: _addressTab),
-                FormFields.Pair(_fields.Add(nameof(Customer.PostalCode), "PLZ", _postalCode, tab: _addressTab), _fields.Add(nameof(Customer.City), "Ort", _city, tab: _addressTab)),
-                _fields.Add(nameof(Customer.Country), "Land", _country, "Deutschland steht nicht auf dem Dokument.", _addressTab),
+                _fields.Add(nameof(Customer.Street), T("Straße und Hausnummer", "Street and number"), _street, tab: _addressTab),
+                FormFields.Pair(_fields.Add(nameof(Customer.PostalCode), T("PLZ", "Postal code"), _postalCode, tab: _addressTab), _fields.Add(nameof(Customer.City), T("Ort", "City"), _city, tab: _addressTab)),
+                _fields.Add(nameof(Customer.Country), T("Land", "Country"), _country, T("Deutschland steht nicht auf dem Dokument.", "Germany is not printed on the document."), _addressTab),
             },
         });
         _billingTab.Content = PageFrame.FormBody(new StackPanel
@@ -196,18 +196,18 @@ public sealed class CustomerForm : UserControl
             Spacing = 4,
             Children =
             {
-                _fields.Add(nameof(Customer.PaymentTermDays), "Zahlungsziel (Tage)", _term, "Gilt für neue Rechnungen an diesen Kunden.", _billingTab),
-                _fields.Add(nameof(Customer.VatId), "USt-IdNr. des Kunden", _vatId, "Für Rechnungen innerhalb der EU (Reverse Charge).", _billingTab),
-                _fields.Add(nameof(Customer.BuyerReference), "Leitweg-ID / Käuferreferenz", _buyerReference, "Für Behörden: steht in jeder E-Rechnung (XRechnung).", _billingTab),
+                _fields.Add(nameof(Customer.PaymentTermDays), T("Zahlungsziel (Tage)", "Payment terms (days)"), _term, T("Gilt für neue Rechnungen an diesen Kunden.", "Applies to new invoices to this customer."), _billingTab),
+                _fields.Add(nameof(Customer.VatId), T("USt-IdNr. des Kunden", "Customer’s VAT ID"), _vatId, T("Für Rechnungen innerhalb der EU (Reverse Charge).", "For invoices within the EU (reverse charge)."), _billingTab),
+                _fields.Add(nameof(Customer.BuyerReference), T("Leitweg-ID / Käuferreferenz", "Leitweg ID / buyer reference"), _buyerReference, T("Für Behörden: steht in jeder E-Rechnung (XRechnung).", "For public authorities: part of every e-invoice (XRechnung)."), _billingTab),
             },
         });
         _documents
-            .AddColumn("Nummer", "150", document => DataTable<BillDocument>.TextCell(BillCells.Title(document), isStrong: true))
-            .AddColumn("Titel", "2*", document => DataTable<BillDocument>.TextCell(document.Title))
-            .AddColumn("Datum", "110", document => DataTable<BillDocument>.TextCell(BillCells.Date(document.Date), "Mat.TextMuted"))
-            .AddColumn("Betrag", "130", document => DataTable<BillDocument>.TextCell(BillCells.Money(document.GrossTotal)), alignRight: true)
-            .AddColumn("Zustand", "160", document => BillCells.Pill(document));
-        _documents.EmptyText = "Noch kein Dokument an diesen Kunden.";
+            .AddColumn(T("Nummer", "Number"), "150", document => DataTable<BillDocument>.TextCell(BillCells.Title(document), isStrong: true))
+            .AddColumn(T("Titel", "Title"), "2*", document => DataTable<BillDocument>.TextCell(document.Title))
+            .AddColumn(T("Datum", "Date"), "110", document => DataTable<BillDocument>.TextCell(BillCells.Date(document.Date), "Mat.TextMuted"))
+            .AddColumn(T("Betrag", "Amount"), "130", document => DataTable<BillDocument>.TextCell(BillCells.Money(document.GrossTotal)), alignRight: true)
+            .AddColumn(T("Zustand", "Status"), "160", document => BillCells.Pill(document));
+        _documents.EmptyText = T("Noch kein Dokument an diesen Kunden.", "No documents to this customer yet.");
         _documents.ItemActivated += (_, document) => Ui.MainOf(this)?.ShowDocumentForm(document.Id, null, null);
         _documentsTab.Content = _documents;
         _tabs.Items.Add(_generalTab);
@@ -241,8 +241,8 @@ public sealed class CustomerForm : UserControl
 
     internal Button OpenInMatBillButton => _openInMatBill;
 
-    internal static Task<bool> ConfirmDeleteAsync(Control owner, Customer customer) => ConfirmDialog.AskAsync(Ui.WindowOf(owner), $"„{customer.Name}“ löschen?",
-        "Der Kunde kommt in den Papierkorb der Bibliothek. Ausgestellte Dokumente behalten ihre Anschrift.", "Löschen", isDestructive: true);
+    internal static Task<bool> ConfirmDeleteAsync(Control owner, Customer customer) => ConfirmDialog.AskAsync(Ui.WindowOf(owner), F("„{0}“ löschen?", "Delete “{0}”?", customer.Name),
+        T("Der Kunde kommt in den Papierkorb der Bibliothek. Ausgestellte Dokumente behalten ihre Anschrift.", "The customer goes to the library’s trash. Issued documents keep their address."), T("Löschen", "Delete"), isDestructive: true);
 
     public void Load(Guid? id)
     {
@@ -250,7 +250,7 @@ public sealed class CustomerForm : UserControl
         _frame.Message.Hide();
         _customer = (id is { } known ? CustomerService.Find(known) : null) ?? new Customer();
         var isNew = _customer.Revision == 0;
-        _frame.TitleText.Text = isNew ? "Neuer Kunde" : _customer.Name;
+        _frame.TitleText.Text = isNew ? T("Neuer Kunde", "New customer") : _customer.Name;
         _frame.Subtitle = isNew ? "" : $"{_customer.Number} · {_customer.AddressLine}".Trim(' ', '·');
         _kind.SelectedKey = _customer.Kind == CustomerKind.Person ? "person" : "company";
         _name.Text = _customer.Name;
@@ -284,7 +284,7 @@ public sealed class CustomerForm : UserControl
         {
             if (!int.TryParse(_term.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var days))
             {
-                _fields.ShowError(nameof(Customer.PaymentTermDays), "Gib die Tage als ganze Zahl an – oder lass das Feld leer.");
+                _fields.ShowError(nameof(Customer.PaymentTermDays), T("Gib die Tage als ganze Zahl an – oder lass das Feld leer.", "Enter the days as a whole number – or leave the field empty."));
                 return;
             }
 
@@ -320,19 +320,19 @@ public sealed class CustomerForm : UserControl
 /// <summary>The products and services positions are taken from.</summary>
 public sealed class ProductsPage : UserControl
 {
-    private readonly PageFrame _frame = new("Artikel", "Deine Leistungen und Produkte mit Preis und Steuersatz. Eine Position übernimmt sie – eine spätere Preisänderung ändert kein Dokument.");
+    private readonly PageFrame _frame = new(T("Artikel", "Items"), T("Deine Leistungen und Produkte mit Preis und Steuersatz. Eine Position übernimmt sie – eine spätere Preisänderung ändert kein Dokument.", "Your services and products with price and tax rate. A line item takes them over – a later price change never alters a document."));
     private readonly EntryList<Product> _list;
-    private readonly Button _new = Ui.Button("plus", "Neuer Artikel", "MatButton.Primary");
-    private readonly Button _edit = Ui.Button("edit", "Bearbeiten");
-    private readonly Button _delete = Ui.Button("trash", "Löschen", "MatButton.Danger");
+    private readonly Button _new = Ui.Button("plus", T("Neuer Artikel", "New item"), "MatButton.Primary");
+    private readonly Button _edit = Ui.Button("edit", T("Bearbeiten", "Edit"));
+    private readonly Button _delete = Ui.Button("trash", T("Löschen", "Delete"), "MatButton.Danger");
 
     public ProductsPage()
     {
-        _list = new EntryList<Product>("Artikel suchen", "Artikel", () => ProductService.List(), (product, search) =>
+        _list = new EntryList<Product>(T("Artikel suchen", "Search items"), T("Artikel", "Items"), () => ProductService.List(), (product, search) =>
             EntryList<Product>.Has(product.Name, search) || EntryList<Product>.Has(product.Number, search) || EntryList<Product>.Has(product.Description, search), product => product.Id);
-        var kind = _list.Toolbar.AddChoice("Art", ["Alle Arten", "Leistungen", "Produkte"], 150);
-        var inactive = _list.Toolbar.AddSwitch("Inaktive zeigen");
-        var sort = _list.Toolbar.AddChoice("Sortierung", ["Name", "Preis", "Nummer"], 140);
+        var kind = _list.Toolbar.AddChoice(T("Art", "Type"), [T("Alle Arten", "All types"), T("Leistungen", "Services"), T("Produkte", "Products")], 150);
+        var inactive = _list.Toolbar.AddSwitch(T("Inaktive zeigen", "Show inactive"));
+        var sort = _list.Toolbar.AddChoice(T("Sortierung", "Sort"), ["Name", T("Preis", "Price"), T("Nummer", "Number")], 140);
         _list.Arrange = entries =>
         {
             var shown = entries.Where(product => inactive.IsChecked == true || product.IsActive).Where(product => kind.SelectedIndex == 0 || (int)product.Kind == kind.SelectedIndex - 1);
@@ -344,20 +344,20 @@ public sealed class ProductsPage : UserControl
             };
         };
         _list.Table
-            .AddColumn("Artikel", "3*", product => new StackPanel
+            .AddColumn(T("Artikel", "Item"), "3*", product => new StackPanel
             {
                 VerticalAlignment = VerticalAlignment.Center,
                 Children =
                 {
                     new TextBlock { Text = product.Name, FontWeight = FontWeight.Medium, TextTrimming = TextTrimming.CharacterEllipsis },
-                    new TextBlock { Text = product.IsActive ? product.Description : "inaktiv", FontSize = MatTokens.Type.FsXs, TextTrimming = TextTrimming.CharacterEllipsis }.Themed("MatText.Muted"),
+                    new TextBlock { Text = product.IsActive ? product.Description : T("inaktiv", "inactive"), FontSize = MatTokens.Type.FsXs, TextTrimming = TextTrimming.CharacterEllipsis }.Themed("MatText.Muted"),
                 },
             })
-            .AddColumn("Nummer", "110", product => DataTable<Product>.TextCell(product.Number, "Mat.TextMuted"))
-            .AddColumn("Einheit", "110", product => DataTable<Product>.TextCell(product.Unit, "Mat.TextMuted"))
-            .AddColumn("USt.", "80", product => DataTable<Product>.TextCell($"{MatBill.Domain.Billing.Amount.Quantity(product.TaxRate)} %", "Mat.TextMuted"), alignRight: true)
-            .AddColumn("Preis (netto)", "140", product => DataTable<Product>.TextCell(BillCells.Money(product.UnitPrice), isStrong: true), alignRight: true);
-        _list.Table.EmptyText = "Noch kein Artikel – lege deine Leistungen an.";
+            .AddColumn(T("Nummer", "Number"), "110", product => DataTable<Product>.TextCell(product.Number, "Mat.TextMuted"))
+            .AddColumn(T("Einheit", "Unit"), "110", product => DataTable<Product>.TextCell(product.Unit, "Mat.TextMuted"))
+            .AddColumn(T("USt.", "VAT"), "80", product => DataTable<Product>.TextCell($"{MatBill.Domain.Billing.Amount.Quantity(product.TaxRate)} %", "Mat.TextMuted"), alignRight: true)
+            .AddColumn(T("Preis (netto)", "Price (net)"), "140", product => DataTable<Product>.TextCell(BillCells.Money(product.UnitPrice), isStrong: true), alignRight: true);
+        _list.Table.EmptyText = T("Noch kein Artikel – lege deine Leistungen an.", "No items yet – add your services.");
         _list.Table.ItemActivated += (_, product) => Ui.MainOf(this)?.ShowProductForm(product.Id);
         _list.Table.SelectionChanged += (_, _) => UpdateActions();
         _new.Click += (_, _) => Ui.MainOf(this)?.ShowProductForm(null);
@@ -372,7 +372,7 @@ public sealed class ProductsPage : UserControl
         {
             if (_list.Table.SelectedItem is { } product && await ProductForm.ConfirmDeleteAsync(this, product))
             {
-                await PageActions.RunAsync(_frame.Message, () => ProductService.DeleteAsync(product.Id), $"„{product.Name}“ liegt im Papierkorb der Bibliothek.");
+                await PageActions.RunAsync(_frame.Message, () => ProductService.DeleteAsync(product.Id), F("„{0}“ liegt im Papierkorb der Bibliothek.", "“{0}” is in the library’s trash.", product.Name));
                 Refresh();
             }
         };
@@ -412,11 +412,11 @@ public sealed class ProductsPage : UserControl
 /// <summary>A product or service: name, number, kind, unit, net price, tax rate (not for a small business), active.</summary>
 public sealed class ProductForm : UserControl
 {
-    private readonly PageFrame _frame = new("Neuer Artikel");
+    private readonly PageFrame _frame = new(T("Neuer Artikel", "New item"));
     private readonly FormFields _fields = new();
-    private readonly ChoiceCards _kind = new("Art", [
-        new CardChoice("service", "briefcase", "Leistung", "Arbeitszeit, Beratung, eine Pauschale."),
-        new CardChoice("product", "box", "Produkt", "Eine Ware, ein Gerät, eine Lizenz."),
+    private readonly ChoiceCards _kind = new(T("Art", "Type"), [
+        new CardChoice("service", "briefcase", T("Leistung", "Service"), T("Arbeitszeit, Beratung, eine Pauschale.", "Working time, consulting, a flat fee.")),
+        new CardChoice("product", "box", T("Produkt", "Product"), T("Eine Ware, ein Gerät, eine Lizenz.", "Goods, a device, a license.")),
     ]);
     private readonly TextBox _name = new();
     private readonly TextBox _number = new();
@@ -426,32 +426,32 @@ public sealed class ProductForm : UserControl
     private readonly TextBox _taxRate = new();
     private readonly MatFormField _taxField;
     private readonly ToggleSwitch _active = new() { OnContent = "", OffContent = "" };
-    private readonly Button _save = Ui.Button("save", "Speichern", "MatButton.Primary");
-    private readonly Button _back = Ui.Button("back", "Zurück");
-    private readonly Button _delete = Ui.Button("trash", "Löschen", "MatButton.Danger");
+    private readonly Button _save = Ui.Button("save", T("Speichern", "Save"), "MatButton.Primary");
+    private readonly Button _back = Ui.Button("back", T("Zurück", "Back"));
+    private readonly Button _delete = Ui.Button("trash", T("Löschen", "Delete"), "MatButton.Danger");
     private readonly Button _openInMatBill;
     private Product _product = new();
 
     public ProductForm()
     {
         _openInMatBill = OpenInMatBill.Create(() => _product);
-        foreach (var (box, name) in new (Control, string)[] { (_name, "Name"), (_number, "Artikelnummer"), (_description, "Beschreibung"), (_unit, "Einheit"), (_price, "Preis"), (_taxRate, "Steuersatz"), (_active, "Aktiv") })
+        foreach (var (box, name) in new (Control, string)[] { (_name, "Name"), (_number, T("Artikelnummer", "Item number")), (_description, T("Beschreibung", "Description")), (_unit, T("Einheit", "Unit")), (_price, T("Preis", "Price")), (_taxRate, T("Steuersatz", "Tax rate")), (_active, T("Aktiv", "Active")) })
         {
             AutomationProperties.SetName(box, name);
         }
 
-        _taxField = _fields.Add(nameof(Product.TaxRate), "Steuersatz (%)", _taxRate, "19, 7 oder 0.");
+        _taxField = _fields.Add(nameof(Product.TaxRate), T("Steuersatz (%)", "Tax rate (%)"), _taxRate, T("19, 7 oder 0.", "19, 7 or 0."));
         var body = new StackPanel
         {
             Spacing = 4,
             Children =
             {
-                _fields.Add(nameof(Product.Kind), "Art", _kind),
-                FormFields.Pair(_fields.Add(nameof(Product.Name), "Bezeichnung", _name), _fields.Add(nameof(Product.Number), "Artikelnummer", _number, "Optional, deine eigene.")),
-                _fields.Add(nameof(Product.Description), "Beschreibung", _description, "Steht unter der Bezeichnung auf dem Dokument."),
-                FormFields.Pair(_fields.Add(nameof(Product.Unit), "Einheit", _unit), _fields.Add(nameof(Product.UnitPrice), "Preis netto (€)", _price, "Pro Einheit.")),
+                _fields.Add(nameof(Product.Kind), T("Art", "Type"), _kind),
+                FormFields.Pair(_fields.Add(nameof(Product.Name), T("Bezeichnung", "Name"), _name), _fields.Add(nameof(Product.Number), T("Artikelnummer", "Item number"), _number, T("Optional, deine eigene.", "Optional, your own."))),
+                _fields.Add(nameof(Product.Description), T("Beschreibung", "Description"), _description, T("Steht unter der Bezeichnung auf dem Dokument.", "Printed below the name on the document.")),
+                FormFields.Pair(_fields.Add(nameof(Product.Unit), T("Einheit", "Unit"), _unit), _fields.Add(nameof(Product.UnitPrice), T("Preis netto (€)", "Net price (€)"), _price, T("Pro Einheit.", "Per unit."))),
                 _taxField,
-                FormFields.SwitchRow("Aktiv", "Wird beim Schreiben eines Dokuments angeboten.", _active, isLast: true),
+                FormFields.SwitchRow(T("Aktiv", "Active"), T("Wird beim Schreiben eines Dokuments angeboten.", "Offered when you write a document."), _active, isLast: true),
             },
         };
         _save.IsDefault = true;
@@ -479,8 +479,8 @@ public sealed class ProductForm : UserControl
 
     internal Button SaveButton => _save;
 
-    internal static Task<bool> ConfirmDeleteAsync(Control owner, Product product) => ConfirmDialog.AskAsync(Ui.WindowOf(owner), $"„{product.Name}“ löschen?",
-        "Der Artikel kommt in den Papierkorb der Bibliothek. Dokumente behalten ihre Positionen.", "Löschen", isDestructive: true);
+    internal static Task<bool> ConfirmDeleteAsync(Control owner, Product product) => ConfirmDialog.AskAsync(Ui.WindowOf(owner), F("„{0}“ löschen?", "Delete “{0}”?", product.Name),
+        T("Der Artikel kommt in den Papierkorb der Bibliothek. Dokumente behalten ihre Positionen.", "The item goes to the library’s trash. Documents keep their line items."), T("Löschen", "Delete"), isDestructive: true);
 
     public void Load(Guid? id)
     {
@@ -489,7 +489,7 @@ public sealed class ProductForm : UserControl
         var company = CompanyService.Get();
         _product = (id is { } known ? ProductService.Find(known) : null) ?? new Product { TaxRate = company.DefaultTaxRate };
         var isNew = _product.Revision == 0;
-        _frame.TitleText.Text = isNew ? "Neuer Artikel" : _product.Name;
+        _frame.TitleText.Text = isNew ? T("Neuer Artikel", "New item") : _product.Name;
         _kind.SelectedKey = _product.Kind == ProductKind.Product ? "product" : "service";
         _name.Text = _product.Name;
         _number.Text = _product.Number;
@@ -509,13 +509,13 @@ public sealed class ProductForm : UserControl
         _fields.Clear();
         if (BillCells.Parse(_price.Text) is not { } price)
         {
-            _fields.ShowError(nameof(Product.UnitPrice), "Gib den Preis an, z. B. 95,00.");
+            _fields.ShowError(nameof(Product.UnitPrice), T("Gib den Preis an, z. B. 95,00.", "Enter the price, e.g. 95.00."));
             return;
         }
 
         if (BillCells.Parse(_taxRate.Text) is not { } rate)
         {
-            _fields.ShowError(nameof(Product.TaxRate), "Gib den Steuersatz an, z. B. 19.");
+            _fields.ShowError(nameof(Product.TaxRate), T("Gib den Steuersatz an, z. B. 19.", "Enter the tax rate, e.g. 19."));
             return;
         }
 

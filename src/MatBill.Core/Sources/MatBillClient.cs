@@ -97,17 +97,17 @@ internal sealed class MatBillClient : IDisposable
         if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed or HttpStatusCode.Unauthorized)
         {
             // a MatBill from before the sign-in in the browser
-            throw new StorageException(StorageErrorKind.Unknown, "Dieser MatBill kennt die Anmeldung im Browser noch nicht – er braucht ein Update.");
+            throw new StorageException(StorageErrorKind.Unknown, T("Dieser MatBill kennt die Anmeldung im Browser noch nicht – er braucht ein Update.", "This MatBill doesn’t know sign-in in the browser yet – it needs an update."));
         }
 
         if (!response.IsSuccessStatusCode)
         {
-            throw new StorageException(StorageErrorKind.Unknown, await RefusalAsync(response, cancellationToken) ?? $"MatBill hat die Anmeldung abgelehnt ({(int)response.StatusCode}).");
+            throw new StorageException(StorageErrorKind.Unknown, await RefusalAsync(response, cancellationToken) ?? F("MatBill hat die Anmeldung abgelehnt ({0}).", "MatBill refused the sign-in ({0}).", (int)response.StatusCode));
         }
 
         var start = await ReadAsync<MatBillDeviceStart>(response, cancellationToken);
         return string.IsNullOrEmpty(start.DeviceCode) || string.IsNullOrEmpty(start.VerificationUrl)
-            ? throw new StorageException(StorageErrorKind.Unknown, "Der Server hat etwas geantwortet, das diese App nicht lesen kann (ist es wirklich ein MatBill-Server?).")
+            ? throw new StorageException(StorageErrorKind.Unknown, T("Der Server hat etwas geantwortet, das diese App nicht lesen kann (ist es wirklich ein MatBill-Server?).", "The server answered something this app can’t read (is it really a MatBill server?)."))
             : start;
     }
 
@@ -125,17 +125,17 @@ internal sealed class MatBillClient : IDisposable
             var error = await ReadErrorAsync(response, cancellationToken);
             throw new StorageException(StorageErrorKind.Authentication, error?.Error switch
             {
-                "access_denied" => "Die Anmeldung wurde in MatBill abgelehnt.",
-                "expired_token" => "Die Anmeldung ist abgelaufen oder schon erledigt. Bitte noch einmal.",
+                "access_denied" => T("Die Anmeldung wurde in MatBill abgelehnt.", "The sign-in was refused in MatBill."),
+                "expired_token" => T("Die Anmeldung ist abgelaufen oder schon erledigt. Bitte noch einmal.", "The sign-in has expired or is already done. Please try again."),
                 _ when !string.IsNullOrWhiteSpace(error?.Message) => $"MatBill: {error.Message}",
-                _ => "Die Anmeldung wurde abgelehnt oder ist abgelaufen. Bitte noch einmal.",
+                _ => T("Die Anmeldung wurde abgelehnt oder ist abgelaufen. Bitte noch einmal.", "The sign-in was refused or has expired. Please try again."),
             });
         }
 
         var token = await ReadAsync<MatBillDeviceToken>(response, cancellationToken);
         return token.Token?.StartsWith("mbk_", StringComparison.Ordinal) == true
             ? token
-            : throw new StorageException(StorageErrorKind.Unknown, "MatBill hat keinen gültigen Schlüssel geschickt.");
+            : throw new StorageException(StorageErrorKind.Unknown, T("MatBill hat keinen gültigen Schlüssel geschickt.", "MatBill didn’t send a valid key."));
     }
 
     public Task<Company> CompanyAsync(CancellationToken cancellationToken) => SendAsync<Company>(HttpMethod.Get, "company", null, cancellationToken);
@@ -198,11 +198,11 @@ internal sealed class MatBillClient : IDisposable
         var text = await response.Content.ReadAsStringAsync(cancellationToken);
         try
         {
-            return JsonSerializer.Deserialize<T>(text, LibraryFiles.Options) ?? throw new StorageException(StorageErrorKind.Unknown, "MatBill hat eine leere Antwort geschickt.");
+            return JsonSerializer.Deserialize<T>(text, LibraryFiles.Options) ?? throw new StorageException(StorageErrorKind.Unknown, CoreLanguage.T("MatBill hat eine leere Antwort geschickt.", "MatBill sent an empty answer."));
         }
         catch (JsonException ex)
         {
-            throw new StorageException(StorageErrorKind.Unknown, "Der Server hat etwas geantwortet, das diese App nicht lesen kann (ist es wirklich ein MatBill-Server?).", ex);
+            throw new StorageException(StorageErrorKind.Unknown, CoreLanguage.T("Der Server hat etwas geantwortet, das diese App nicht lesen kann (ist es wirklich ein MatBill-Server?).", "The server answered something this app can’t read (is it really a MatBill server?)."), ex);
         }
     }
 
@@ -218,11 +218,11 @@ internal sealed class MatBillClient : IDisposable
         }
         catch (HttpRequestException ex)
         {
-            throw new StorageException(StorageErrorKind.Unreachable, $"MatBill ist nicht erreichbar ({ex.Message}).", ex);
+            throw new StorageException(StorageErrorKind.Unreachable, F("MatBill ist nicht erreichbar ({0}).", "MatBill can’t be reached ({0}).", ex.Message), ex);
         }
         catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new StorageException(StorageErrorKind.Unreachable, "MatBill antwortet nicht.", ex);
+            throw new StorageException(StorageErrorKind.Unreachable, T("MatBill antwortet nicht.", "MatBill isn’t answering."), ex);
         }
 
         if (response.IsSuccessStatusCode)
@@ -236,12 +236,12 @@ internal sealed class MatBillClient : IDisposable
             throw response.StatusCode switch
             {
                 HttpStatusCode.NotFound when error?.Error is null or "not_found" => new MatBillNotFoundException(),
-                HttpStatusCode.Unauthorized => new StorageException(StorageErrorKind.Authentication, "MatBill kennt diesen API-Schlüssel nicht (gesperrt oder erneuert?)."),
-                HttpStatusCode.Forbidden when error?.Error == "app_not_allowed" => new StorageException(StorageErrorKind.AccessDenied, "Der API-Schlüssel darf in MatBill nicht wie ein Programm arbeiten – setze bei dem Client das Recht „Darf wie ein Programm alles lesen und ändern (ThixBill)“."),
-                HttpStatusCode.Forbidden => new StorageException(StorageErrorKind.AccessDenied, error?.Message ?? "MatBill erlaubt das nicht."),
-                HttpStatusCode.TooManyRequests => new StorageException(StorageErrorKind.Unreachable, "MatBill bremst: zu viele Anfragen. Gleich noch einmal."),
+                HttpStatusCode.Unauthorized => new StorageException(StorageErrorKind.Authentication, T("MatBill kennt diesen API-Schlüssel nicht (gesperrt oder erneuert?).", "MatBill doesn’t know this API key (blocked or renewed?).")),
+                HttpStatusCode.Forbidden when error?.Error == "app_not_allowed" => new StorageException(StorageErrorKind.AccessDenied, T("Der API-Schlüssel darf in MatBill nicht wie ein Programm arbeiten – setze bei dem Client das Recht „Darf wie ein Programm alles lesen und ändern (ThixBill)“.", "The API key may not work like a program in MatBill – give the client the right “Darf wie ein Programm alles lesen und ändern (ThixBill)”.")),
+                HttpStatusCode.Forbidden => new StorageException(StorageErrorKind.AccessDenied, error?.Message ?? T("MatBill erlaubt das nicht.", "MatBill doesn’t allow this.")),
+                HttpStatusCode.TooManyRequests => new StorageException(StorageErrorKind.Unreachable, T("MatBill bremst: zu viele Anfragen. Gleich noch einmal.", "MatBill is slowing down: too many requests. Try again in a moment.")),
                 HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable when error?.Error is "send_failed" or "mail_unavailable" => new BusinessException(German(error)),
-                >= HttpStatusCode.InternalServerError => new StorageException(StorageErrorKind.Unreachable, $"MatBill hat einen Fehler ({(int)response.StatusCode})."),
+                >= HttpStatusCode.InternalServerError => new StorageException(StorageErrorKind.Unreachable, F("MatBill hat einen Fehler ({0}).", "MatBill has an error ({0}).", (int)response.StatusCode)),
                 _ => new BusinessException(German(error)),
             };
         }
@@ -260,11 +260,11 @@ internal sealed class MatBillClient : IDisposable
         }
         catch (HttpRequestException ex)
         {
-            throw new StorageException(StorageErrorKind.Unreachable, $"MatBill ist nicht erreichbar ({ex.Message}).", ex);
+            throw new StorageException(StorageErrorKind.Unreachable, F("MatBill ist nicht erreichbar ({0}).", "MatBill can’t be reached ({0}).", ex.Message), ex);
         }
         catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new StorageException(StorageErrorKind.Unreachable, "MatBill antwortet nicht.", ex);
+            throw new StorageException(StorageErrorKind.Unreachable, T("MatBill antwortet nicht.", "MatBill isn’t answering."), ex);
         }
     }
 
@@ -286,16 +286,16 @@ internal sealed class MatBillClient : IDisposable
     /// <summary>The refusals MatBill knows in German; any other one as MatBill wrote it.</summary>
     private static string German(MatBillError? error) => error?.Error switch
     {
-        "conflict" => "Das wurde inzwischen in MatBill geändert. Lade es neu und ändere es dann.",
-        "not_draft" => "Das ist in MatBill schon ausgestellt und lässt sich nicht mehr ändern.",
-        "partial_not_supported" => "MatBill kennt keine Teilzahlungen: gib den ganzen offenen Betrag an.",
-        "in_use" => "Das wird in MatBill noch von einem Entwurf oder einer Serie verwendet.",
-        "already_invoiced" => "Aus diesem Angebot wurde in MatBill schon eine Rechnung.",
-        "not_issued" => "Das Dokument ist in MatBill noch nicht ausgestellt.",
-        "no_address" => "Weder die Mail noch das Dokument in MatBill nennt eine Empfängeradresse.",
-        "mail_unavailable" => "MatBill versendet zurzeit keine Mails (kein Mailserver und keine MatCloud eingerichtet).",
-        "send_failed" => $"MatBill konnte die Mail nicht senden: {error.Message}",
-        null => "MatBill hat das abgelehnt.",
+        "conflict" => T("Das wurde inzwischen in MatBill geändert. Lade es neu und ändere es dann.", "This was changed in MatBill in the meantime. Reload it and then change it."),
+        "not_draft" => T("Das ist in MatBill schon ausgestellt und lässt sich nicht mehr ändern.", "This is already issued in MatBill and can no longer be changed."),
+        "partial_not_supported" => T("MatBill kennt keine Teilzahlungen: gib den ganzen offenen Betrag an.", "MatBill doesn’t support partial payments: enter the whole outstanding amount."),
+        "in_use" => T("Das wird in MatBill noch von einem Entwurf oder einer Serie verwendet.", "This is still used by a draft or a recurring invoice in MatBill."),
+        "already_invoiced" => T("Aus diesem Angebot wurde in MatBill schon eine Rechnung.", "This quote has already become an invoice in MatBill."),
+        "not_issued" => T("Das Dokument ist in MatBill noch nicht ausgestellt.", "The document isn’t issued in MatBill yet."),
+        "no_address" => T("Weder die Mail noch das Dokument in MatBill nennt eine Empfängeradresse.", "Neither the mail nor the document in MatBill names a recipient address."),
+        "mail_unavailable" => T("MatBill versendet zurzeit keine Mails (kein Mailserver und keine MatCloud eingerichtet).", "MatBill doesn’t send mail at the moment (no mail server and no MatCloud set up)."),
+        "send_failed" => F("MatBill konnte die Mail nicht senden: {0}", "MatBill couldn’t send the mail: {0}", error.Message),
+        null => T("MatBill hat das abgelehnt.", "MatBill refused this."),
         _ => $"MatBill: {error.Message}",
     };
 }

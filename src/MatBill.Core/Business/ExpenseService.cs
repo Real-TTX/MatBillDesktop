@@ -46,22 +46,22 @@ public static class ExpenseService
         session.EnsureWritable();
         if (expense.Supplier.Trim().Length == 0 && expense.Description.Trim().Length == 0)
         {
-            throw new BusinessException("Gib den Lieferanten oder eine Beschreibung an.", nameof(Expense.Supplier));
+            throw new BusinessException(T("Gib den Lieferanten oder eine Beschreibung an.", "Enter the supplier or a description."), nameof(Expense.Supplier));
         }
 
         if (expense.GrossAmount == 0)
         {
-            throw new BusinessException("Gib den Betrag an.", nameof(Expense.GrossAmount));
+            throw new BusinessException(T("Gib den Betrag an.", "Enter the amount."), nameof(Expense.GrossAmount));
         }
 
         if (expense.TaxRate is < 0 or > 100)
         {
-            throw new BusinessException("Der Steuersatz liegt zwischen 0 und 100 %.", nameof(Expense.TaxRate));
+            throw new BusinessException(T("Der Steuersatz liegt zwischen 0 und 100 %.", "The tax rate is between 0 and 100%."), nameof(Expense.TaxRate));
         }
 
         if (InvoiceMath.Round(expense.NetAmount + expense.TaxAmount) != InvoiceMath.Round(expense.GrossAmount))
         {
-            throw new BusinessException("Netto und Steuer ergeben nicht den Bruttobetrag.", nameof(Expense.TaxAmount));
+            throw new BusinessException(T("Netto und Steuer ergeben nicht den Bruttobetrag.", "Net and tax don’t add up to the gross amount."), nameof(Expense.TaxAmount));
         }
 
         var saved = await session.ChangeOneByOneAsync(() => session.Source.SaveAsync(session.Index, expense with
@@ -81,7 +81,7 @@ public static class ExpenseService
         var session = LibraryService.RequireSession();
         session.EnsureWritable();
         AccessPolicy.EnsureDeleteAllowed();
-        var expense = Find(id) ?? throw new BusinessException("Diese Ausgabe gibt es nicht mehr.");
+        var expense = Find(id) ?? throw new BusinessException(T("Diese Ausgabe gibt es nicht mehr.", "This expense no longer exists."));
         await session.ChangeOneByOneAsync(async () =>
         {
             await session.Source.DeleteAsync(session.Index, expense, session.Stopping);
@@ -96,7 +96,7 @@ public static class ExpenseService
         var session = LibraryService.RequireSession();
         session.EnsureWritable();
         CheckReceipt(file);
-        var expense = Find(id) ?? throw new BusinessException("Speichere die Ausgabe zuerst.");
+        var expense = Find(id) ?? throw new BusinessException(T("Speichere die Ausgabe zuerst.", "Save the expense first."));
         var saved = await session.ChangeOneByOneAsync(() => session.Source.AddReceiptAsync(session.Index, expense, file, session.Stopping));
         LibraryService.RaiseChanged();
         return saved;
@@ -141,7 +141,7 @@ public static class ExpenseService
     public static async Task<string> ReceiptFileAsync(Guid id, string name)
     {
         var session = LibraryService.RequireSession();
-        var expense = Find(id) ?? throw new BusinessException("Diese Ausgabe gibt es nicht mehr.");
+        var expense = Find(id) ?? throw new BusinessException(T("Diese Ausgabe gibt es nicht mehr.", "This expense no longer exists."));
         return await session.Source.GetReceiptFileAsync(session.Index, expense, name, session.Stopping);
     }
 
@@ -149,17 +149,17 @@ public static class ExpenseService
     {
         if (!File.Exists(file))
         {
-            throw new BusinessException($"Die Datei „{Path.GetFileName(file)}“ gibt es nicht.");
+            throw new BusinessException(F("Die Datei „{0}“ gibt es nicht.", "The file “{0}” doesn’t exist.", Path.GetFileName(file)));
         }
 
         if (!ReceiptExtensions.Contains(Path.GetExtension(file).ToLowerInvariant()))
         {
-            throw new BusinessException("Ein Beleg ist eine PDF-, XML-, Bild-, Text- oder Mail-Datei.");
+            throw new BusinessException(T("Ein Beleg ist eine PDF-, XML-, Bild-, Text- oder Mail-Datei.", "A receipt is a PDF, XML, image, text or mail file."));
         }
 
         if (new FileInfo(file).Length > MaxReceiptBytes)
         {
-            throw new BusinessException("Der Beleg ist zu groß (höchstens 50 MB).");
+            throw new BusinessException(T("Der Beleg ist zu groß (höchstens 50 MB).", "The receipt is too large (at most 50 MB)."));
         }
     }
 }

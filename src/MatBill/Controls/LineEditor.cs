@@ -19,8 +19,8 @@ public sealed class LineEditor : UserControl
     private readonly StackPanel _rows = new() { Spacing = 8 };
     private readonly List<LineRow> _lineRows = [];
     private readonly StackPanel _totals = new() { Spacing = 4, HorizontalAlignment = HorizontalAlignment.Right, MinWidth = 300 };
-    private readonly Button _add = Ui.Button("plus", "Position hinzufügen");
-    private readonly Button _fromProducts = Ui.Button("box", "Aus Artikeln …");
+    private readonly Button _add = Ui.Button("plus", T("Position hinzufügen", "Add line item"));
+    private readonly Button _fromProducts = Ui.Button("box", T("Aus Artikeln …", "From products …"));
     private readonly Grid _header;
     private bool _taxExempt;
     private bool _isReadOnly;
@@ -41,7 +41,7 @@ public sealed class LineEditor : UserControl
             Spacing = 10,
             Children = { _header, _rows, new DockPanel { Children = { Ui.Docked(_totals, Dock.Right), actions } } },
         };
-        AutomationProperties.SetName(this, "Positionen");
+        AutomationProperties.SetName(this, T("Positionen", "Line items"));
     }
 
     /// <summary>A position was added, changed, moved or removed.</summary>
@@ -182,14 +182,14 @@ public sealed class LineEditor : UserControl
         _totals.Children.Clear();
         if (!_taxExempt)
         {
-            _totals.Children.Add(TotalRow("Zwischensumme", BillCells.Money(totals.Net)));
+            _totals.Children.Add(TotalRow(T("Zwischensumme", "Subtotal"), BillCells.Money(totals.Net)));
             foreach (var group in totals.Taxes.Where(group => group.Rate > 0))
             {
-                _totals.Children.Add(TotalRow($"Umsatzsteuer {Amount.Quantity(group.Rate)} %", BillCells.Money(group.Tax)));
+                _totals.Children.Add(TotalRow(F("Umsatzsteuer {0} %", "VAT {0}%", Amount.Quantity(group.Rate)), BillCells.Money(group.Tax)));
             }
         }
 
-        _totals.Children.Add(TotalRow("Gesamtbetrag", BillCells.Money(totals.Gross), isStrong: true));
+        _totals.Children.Add(TotalRow(T("Gesamtbetrag", "Total"), BillCells.Money(totals.Gross), isStrong: true));
     }
 
     private static Grid TotalRow(string label, string value, bool isStrong = false)
@@ -212,7 +212,7 @@ public sealed class LineEditor : UserControl
     private static Grid HeaderRow()
     {
         var grid = LineRow.Columns();
-        string[] titles = ["Leistung", "Menge", "Einheit", "Einzelpreis", "USt. %", "Gesamt"];
+        string[] titles = [T("Leistung", "Item"), T("Menge", "Quantity"), T("Einheit", "Unit"), T("Einzelpreis", "Unit price"), T("USt. %", "VAT %"), T("Gesamt", "Total")];
         for (var column = 0; column < titles.Length; column++)
         {
             var text = new TextBlock { Text = titles[column], FontSize = MatTokens.Type.FsXs, FontWeight = FontWeight.SemiBold, Margin = new Thickness(column == 0 ? 2 : 6, 0) }.Themed("MatText.Muted");
@@ -246,9 +246,9 @@ public sealed class LineEditor : UserControl
             Unit.Text = line.Unit;
             UnitPrice.Text = Amount.Edit(line.UnitPrice, line.UnitPrice == Math.Round(line.UnitPrice, 2) ? 2 : 4);
             TaxRate.Text = Amount.Quantity(line.TaxRate);
-            Name.Watermark = "Bezeichnung";
-            Description.Watermark = "Beschreibung (optional)";
-            foreach (var (box, name) in new[] { (Name, "Bezeichnung"), (Description, "Beschreibung"), (Quantity, "Menge"), (Unit, "Einheit"), (UnitPrice, "Einzelpreis"), (TaxRate, "Steuersatz") })
+            Name.Watermark = T("Bezeichnung", "Name");
+            Description.Watermark = T("Beschreibung (optional)", "Description (optional)");
+            foreach (var (box, name) in new[] { (Name, T("Bezeichnung", "Name")), (Description, T("Beschreibung", "Description")), (Quantity, T("Menge", "Quantity")), (Unit, T("Einheit", "Unit")), (UnitPrice, T("Einzelpreis", "Unit price")), (TaxRate, T("Steuersatz", "Tax rate")) })
             {
                 AutomationProperties.SetName(box, name);
                 box.TextChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
@@ -270,7 +270,7 @@ public sealed class LineEditor : UserControl
             grid.Children.Add(Ui.Cell(_net, 0, 5));
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top, Children = { Up, Down, Remove } };
             grid.Children.Add(Ui.Cell(buttons, 0, 6));
-            foreach (var (button, icon, name) in new[] { (Up, "chevron-up", "Nach oben"), (Down, "chevron-down", "Nach unten"), (Remove, "trash", "Position entfernen") })
+            foreach (var (button, icon, name) in new[] { (Up, "chevron-up", T("Nach oben", "Move up")), (Down, "chevron-down", T("Nach unten", "Move down")), (Remove, "trash", T("Position entfernen", "Remove line item")) })
             {
                 button.Content = new MatIcon { Icon = icon, Size = 15 };
                 button.Padding = new Thickness(5);
@@ -364,7 +364,7 @@ public sealed class LineEditor : UserControl
         private static void Mark(TextBox box, bool isWrong)
         {
             box.Classes.Set("error", isWrong);
-            ToolTip.SetTip(box, isWrong ? "Diese Zahl lässt sich nicht lesen, z. B. 1.200,50" : null);
+            ToolTip.SetTip(box, isWrong ? T("Diese Zahl lässt sich nicht lesen, z. B. 1.200,50", "This number can’t be read, e.g. 1200.50") : null);
         }
     }
 }

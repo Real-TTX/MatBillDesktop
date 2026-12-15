@@ -13,7 +13,7 @@ internal static class OpenInMatBill
     /// <summary>The button (icon <c>external</c>, like the libraries page) for the item <paramref name="record"/> gives when it is clicked.</summary>
     public static Button Create(Func<IBillRecord> record)
     {
-        var button = Ui.Button("external", "In MatBill öffnen");
+        var button = Ui.Button("external", T("In MatBill öffnen", "Open in MatBill"));
         button.IsVisible = false;
         button.Click += (_, _) =>
         {

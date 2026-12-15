@@ -18,12 +18,12 @@ public static class CompanyService
         session.EnsureWritable();
         if (session.Source.IsServer)
         {
-            throw new BusinessException("Die Firmendaten einer MatBill-Bibliothek änderst du in MatBill (Einstellungen › Firma).");
+            throw new BusinessException(T("Die Firmendaten einer MatBill-Bibliothek änderst du in MatBill (Einstellungen › Firma).", "You change the company details of a MatBill library in MatBill (Settings › Company)."));
         }
 
         if (company.Name.Trim().Length == 0)
         {
-            throw new BusinessException("Gib den Namen der Firma an.", nameof(Company.Name));
+            throw new BusinessException(T("Gib den Namen der Firma an.", "Enter the company name."), nameof(Company.Name));
         }
 
         foreach (var (pattern, field) in new[] { (company.InvoiceNumberPattern, nameof(Company.InvoiceNumberPattern)), (company.QuoteNumberPattern, nameof(Company.QuoteNumberPattern)), (company.CustomerNumberPattern, nameof(Company.CustomerNumberPattern)) })
@@ -36,27 +36,27 @@ public static class CompanyService
 
         if (company.InvoiceNumberPattern.Trim().Equals(company.QuoteNumberPattern.Trim(), StringComparison.OrdinalIgnoreCase))
         {
-            throw new BusinessException("Angebote brauchen ein anderes Muster als Rechnungen.", nameof(Company.QuoteNumberPattern));
+            throw new BusinessException(T("Angebote brauchen ein anderes Muster als Rechnungen.", "Quotes need a different pattern from invoices."), nameof(Company.QuoteNumberPattern));
         }
 
         if (company.PaymentTermDays is < 0 or > 365)
         {
-            throw new BusinessException("Das Zahlungsziel liegt zwischen 0 und 365 Tagen.", nameof(Company.PaymentTermDays));
+            throw new BusinessException(T("Das Zahlungsziel liegt zwischen 0 und 365 Tagen.", "Payment terms are between 0 and 365 days."), nameof(Company.PaymentTermDays));
         }
 
         if (company.QuoteValidityDays is < 1 or > 365)
         {
-            throw new BusinessException("Ein Angebot gilt zwischen 1 und 365 Tagen.", nameof(Company.QuoteValidityDays));
+            throw new BusinessException(T("Ein Angebot gilt zwischen 1 und 365 Tagen.", "A quote is valid for 1 to 365 days."), nameof(Company.QuoteValidityDays));
         }
 
         if (company.DefaultTaxRate is < 0 or > 100)
         {
-            throw new BusinessException("Der Steuersatz liegt zwischen 0 und 100 %.", nameof(Company.DefaultTaxRate));
+            throw new BusinessException(T("Der Steuersatz liegt zwischen 0 und 100 %.", "The tax rate is between 0 and 100%."), nameof(Company.DefaultTaxRate));
         }
 
         if (!InvoicePdf.IsColour(company.AccentColor))
         {
-            throw new BusinessException("Die Farbe ist ein Wert wie #1E3A8A.", nameof(Company.AccentColor));
+            throw new BusinessException(T("Die Farbe ist ein Wert wie #1E3A8A.", "The color is a value like #1E3A8A."), nameof(Company.AccentColor));
         }
 
         var categories = company.ExpenseCategories.Select(category => category.Trim()).Where(category => category.Length > 0).Distinct(StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -81,7 +81,7 @@ public static class CompanyService
         session.EnsureWritable();
         if (session.Source.IsServer)
         {
-            throw new BusinessException("Das Logo einer MatBill-Bibliothek änderst du in MatBill.");
+            throw new BusinessException(T("Das Logo einer MatBill-Bibliothek änderst du in MatBill.", "You change the logo of a MatBill library in MatBill."));
         }
 
         byte[]? bytes = null;
@@ -91,12 +91,12 @@ public static class CompanyService
             extension = Path.GetExtension(file).ToLowerInvariant();
             if (!LogoExtensions.Contains(extension))
             {
-                throw new BusinessException("Das Logo ist eine PNG-, JPEG- oder SVG-Datei.");
+                throw new BusinessException(T("Das Logo ist eine PNG-, JPEG- oder SVG-Datei.", "The logo is a PNG, JPEG or SVG file."));
             }
 
             if (new FileInfo(file).Length > 2 * 1024 * 1024)
             {
-                throw new BusinessException("Das Logo ist zu groß (höchstens 2 MB).");
+                throw new BusinessException(T("Das Logo ist zu groß (höchstens 2 MB).", "The logo is too large (at most 2 MB)."));
             }
 
             bytes = await File.ReadAllBytesAsync(file);

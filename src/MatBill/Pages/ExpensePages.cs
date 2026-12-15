@@ -22,27 +22,27 @@ namespace MatBill.Pages;
 /// </summary>
 public sealed class ExpensesPage : UserControl
 {
-    private readonly PageFrame _frame = new("Ausgaben", "Belege deiner Lieferanten mit ihren Beträgen. Die Belegdateien liegen lesbar neben jeder Ausgabe in der Bibliothek.");
+    private readonly PageFrame _frame = new(T("Ausgaben", "Expenses"), T("Belege deiner Lieferanten mit ihren Beträgen. Die Belegdateien liegen lesbar neben jeder Ausgabe in der Bibliothek.", "Your suppliers’ receipts with their amounts. The receipt files sit readable beside each expense in the library."));
     private readonly EntryList<Expense> _list;
     private readonly ComboBox _year;
     private readonly ComboBox _category;
-    private readonly Button _new = Ui.Button("plus", "Neue Ausgabe", "MatButton.Primary");
-    private readonly Button _fromFile = Ui.Button("upload", "Aus Beleg …");
-    private readonly Button _edit = Ui.Button("edit", "Bearbeiten");
-    private readonly Button _openReceipt = Ui.Button("paperclip", "Beleg öffnen");
-    private readonly Button _delete = Ui.Button("trash", "Löschen", "MatButton.Danger");
+    private readonly Button _new = Ui.Button("plus", T("Neue Ausgabe", "New expense"), "MatButton.Primary");
+    private readonly Button _fromFile = Ui.Button("upload", T("Aus Beleg …", "From receipt …"));
+    private readonly Button _edit = Ui.Button("edit", T("Bearbeiten", "Edit"));
+    private readonly Button _openReceipt = Ui.Button("paperclip", T("Beleg öffnen", "Open receipt"));
+    private readonly Button _delete = Ui.Button("trash", T("Löschen", "Delete"), "MatButton.Danger");
     private readonly TextBlock _sum = new() { VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeight.SemiBold };
     private IReadOnlyList<int> _years = [];
 
     public ExpensesPage()
     {
-        _list = new EntryList<Expense>("Ausgaben suchen", "Ausgaben", () => ExpenseService.List(Year), (expense, search) =>
+        _list = new EntryList<Expense>(T("Ausgaben suchen", "Search expenses"), T("Ausgaben", "Expenses"), () => ExpenseService.List(Year), (expense, search) =>
             EntryList<Expense>.Has(expense.Supplier, search) || EntryList<Expense>.Has(expense.Description, search) || EntryList<Expense>.Has(expense.Category, search)
             || EntryList<Expense>.Has(expense.ReceiptNumber, search) || EntryList<Expense>.Has(BillCells.Money(expense.GrossAmount), search), expense => expense.Id);
-        _year = _list.Toolbar.AddChoice("Jahr", ["Alle Jahre"], 130);
-        _category = _list.Toolbar.AddChoice("Kategorie", ["Alle Kategorien"], 200);
-        var review = _list.Toolbar.AddSwitch("Nur zu prüfen");
-        var sort = _list.Toolbar.AddChoice("Sortierung", ["Neueste zuerst", "Älteste zuerst", "Betrag", "Lieferant"], 160);
+        _year = _list.Toolbar.AddChoice(T("Jahr", "Year"), [T("Alle Jahre", "All years")], 130);
+        _category = _list.Toolbar.AddChoice(T("Kategorie", "Category"), [T("Alle Kategorien", "All categories")], 200);
+        var review = _list.Toolbar.AddSwitch(T("Nur zu prüfen", "Only to check"));
+        var sort = _list.Toolbar.AddChoice(T("Sortierung", "Sort"), [T("Neueste zuerst", "Newest first"), T("Älteste zuerst", "Oldest first"), T("Betrag", "Amount"), T("Lieferant", "Supplier")], 160);
         _list.Arrange = entries =>
         {
             var category = _category.SelectedIndex > 0 ? _category.SelectedItem as string : null;
@@ -56,7 +56,7 @@ public sealed class ExpensesPage : UserControl
             };
         };
         _list.Table
-            .AddColumn("Lieferant", "3*", expense => new StackPanel
+            .AddColumn(T("Lieferant", "Supplier"), "3*", expense => new StackPanel
             {
                 VerticalAlignment = VerticalAlignment.Center,
                 Children =
@@ -65,16 +65,16 @@ public sealed class ExpensesPage : UserControl
                     new TextBlock { Text = expense.Supplier.Length > 0 ? expense.Description : "", FontSize = MatTokens.Type.FsXs, TextTrimming = TextTrimming.CharacterEllipsis }.Themed("MatText.Muted"),
                 },
             })
-            .AddColumn("Datum", "110", expense => DataTable<Expense>.TextCell(BillCells.Date(expense.Date), "Mat.TextMuted"))
-            .AddColumn("Kategorie", "2*", expense => DataTable<Expense>.TextCell(expense.Category, "Mat.TextMuted"))
-            .AddColumn("Beleg", "70", expense => expense.Receipts.Count > 0 ? new MatIcon { Icon = "paperclip", Size = 16, HorizontalAlignment = HorizontalAlignment.Center } : DataTable<Expense>.TextCell("–", "Mat.TextMuted"))
-            .AddColumn("Brutto", "130", expense => DataTable<Expense>.TextCell(BillCells.Money(expense.GrossAmount), isStrong: true), alignRight: true)
-            .AddColumn("Zustand", "130", expense => BillCells.Pill(expense));
-        _list.Table.EmptyText = "Noch keine Ausgabe – lege eine an oder ziehe Belege hierher.";
+            .AddColumn(T("Datum", "Date"), "110", expense => DataTable<Expense>.TextCell(BillCells.Date(expense.Date), "Mat.TextMuted"))
+            .AddColumn(T("Kategorie", "Category"), "2*", expense => DataTable<Expense>.TextCell(expense.Category, "Mat.TextMuted"))
+            .AddColumn(T("Beleg", "Receipt"), "70", expense => expense.Receipts.Count > 0 ? new MatIcon { Icon = "paperclip", Size = 16, HorizontalAlignment = HorizontalAlignment.Center } : DataTable<Expense>.TextCell("–", "Mat.TextMuted"))
+            .AddColumn(T("Brutto", "Gross"), "130", expense => DataTable<Expense>.TextCell(BillCells.Money(expense.GrossAmount), isStrong: true), alignRight: true)
+            .AddColumn(T("Zustand", "Status"), "130", expense => BillCells.Pill(expense));
+        _list.Table.EmptyText = T("Noch keine Ausgabe – lege eine an oder ziehe Belege hierher.", "No expenses yet – add one or drag receipts here.");
         _list.Table.ItemActivated += (_, expense) => Ui.MainOf(this)?.ShowExpenseForm(expense.Id);
         _list.Table.SelectionChanged += (_, _) => UpdateActions();
         _new.Click += (_, _) => Ui.MainOf(this)?.ShowExpenseForm(null);
-        _fromFile.Click += async (_, _) => await FromFilesAsync(await FilePicker.OpenAsync(this, "Belege wählen", "Belege", ExpenseService.ReceiptExtensions, allowMultiple: true));
+        _fromFile.Click += async (_, _) => await FromFilesAsync(await FilePicker.OpenAsync(this, T("Belege wählen", "Choose receipts"), T("Belege", "Receipts"), ExpenseService.ReceiptExtensions, allowMultiple: true));
         _edit.Click += (_, _) =>
         {
             if (_list.Table.SelectedItem is { } expense)
@@ -93,7 +93,7 @@ public sealed class ExpensesPage : UserControl
         {
             if (_list.Table.SelectedItem is { } expense && await ExpenseForm.ConfirmDeleteAsync(this, expense))
             {
-                await PageActions.RunAsync(_frame.Message, () => ExpenseService.DeleteAsync(expense.Id), "Die Ausgabe liegt mit ihren Belegen im Papierkorb der Bibliothek.");
+                await PageActions.RunAsync(_frame.Message, () => ExpenseService.DeleteAsync(expense.Id), T("Die Ausgabe liegt mit ihren Belegen im Papierkorb der Bibliothek.", "The expense and its receipts are in the library’s trash."));
                 Refresh();
             }
         };
@@ -135,8 +135,8 @@ public sealed class ExpensesPage : UserControl
         _list.Refresh();
         var smallBusiness = CompanyService.Get().SmallBusiness;
         _sum.Text = _list.Matching.Count == 0 ? "" : smallBusiness
-            ? $"Summe {BillCells.Money(_list.Matching.Sum(expense => expense.GrossAmount))}"
-            : $"Netto {BillCells.Money(_list.Matching.Sum(expense => expense.NetAmount))} · Vorsteuer {BillCells.Money(_list.Matching.Sum(expense => expense.TaxAmount))}";
+            ? F("Summe {0}", "Total {0}", BillCells.Money(_list.Matching.Sum(expense => expense.GrossAmount)))
+            : F("Netto {0} · Vorsteuer {1}", "Net {0} · Input tax {1}", BillCells.Money(_list.Matching.Sum(expense => expense.NetAmount)), BillCells.Money(_list.Matching.Sum(expense => expense.TaxAmount)));
         UpdateActions();
     }
 
@@ -161,8 +161,8 @@ public sealed class ExpensesPage : UserControl
         {
             Choose(last.Id);
             _frame.Message.Show(made == 1
-                ? last.NeedsReview ? $"Ausgabe „{last.Supplier}“ angelegt – prüfe die Beträge." : $"Ausgabe „{last.Supplier}“ aus der E-Rechnung angelegt."
-                : $"{made} Ausgaben angelegt – die markierten prüfst du noch.", InfoSeverity.Success);
+                ? last.NeedsReview ? F("Ausgabe „{0}“ angelegt – prüfe die Beträge.", "Expense “{0}” added – check the amounts.", last.Supplier) : F("Ausgabe „{0}“ aus der E-Rechnung angelegt.", "Expense “{0}” added from the e-invoice.", last.Supplier)
+                : F("{0} Ausgaben angelegt – die markierten prüfst du noch.", "{0} expenses added – check the marked ones.", made), InfoSeverity.Success);
         }
     }
 
@@ -175,11 +175,11 @@ public sealed class ExpensesPage : UserControl
         {
             var chosen = Year;
             _years = years;
-            _year.ItemsSource = new[] { "Alle Jahre" }.Concat(years.Select(year => year.ToString(CultureInfo.InvariantCulture))).ToList();
+            _year.ItemsSource = new[] { T("Alle Jahre", "All years") }.Concat(years.Select(year => year.ToString(CultureInfo.InvariantCulture))).ToList();
             _year.SelectedIndex = chosen is { } year && years.Contains(year) ? years.IndexOf(year) + 1 : 0;
         }
 
-        var categories = new[] { "Alle Kategorien" }.Concat(CompanyService.Get().ExpenseCategories.Union(ExpenseService.List().Select(expense => expense.Category).Where(category => category.Length > 0))).ToList();
+        var categories = new[] { T("Alle Kategorien", "All categories") }.Concat(CompanyService.Get().ExpenseCategories.Union(ExpenseService.List().Select(expense => expense.Category).Where(category => category.Length > 0))).ToList();
         if (_category.ItemsSource is not List<string> current || !current.SequenceEqual(categories))
         {
             var chosen = _category.SelectedItem as string;
@@ -204,14 +204,14 @@ public sealed class ExpensesPage : UserControl
 /// <summary>An expense in tabs: Beleg (supplier, date, number, category, amounts, payment) and Dateien (the receipt files: add, open).</summary>
 public sealed class ExpenseForm : UserControl
 {
-    private readonly PageFrame _frame = new("Neue Ausgabe");
+    private readonly PageFrame _frame = new(T("Neue Ausgabe", "New expense"));
     private readonly FormFields _fields = new();
     private readonly TabControl _tabs = new();
-    private readonly TabItem _receiptTab = new() { Header = "Beleg" };
-    private readonly TabItem _filesTab = new() { Header = "Dateien" };
+    private readonly TabItem _receiptTab = new() { Header = T("Beleg", "Receipt") };
+    private readonly TabItem _filesTab = new() { Header = T("Dateien", "Files") };
     private readonly TextBox _supplier = new();
     private readonly TextBox _description = new();
-    private readonly TextBox _date = new() { Watermark = "TT.MM.JJJJ" };
+    private readonly TextBox _date = new() { Watermark = T("TT.MM.JJJJ", "DD.MM.YYYY") };
     private readonly TextBox _receiptNumber = new();
     private readonly ComboBox _category = new() { MinWidth = 260 };
     private readonly TextBox _gross = new();
@@ -219,24 +219,26 @@ public sealed class ExpenseForm : UserControl
     private readonly TextBlock _netAndTax = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly MatFormField _taxField;
     private readonly ToggleSwitch _paid = new() { OnContent = "", OffContent = "" };
-    private readonly TextBox _paidDate = new() { Watermark = "TT.MM.JJJJ" };
+    private readonly TextBox _paidDate = new() { Watermark = T("TT.MM.JJJJ", "DD.MM.YYYY") };
     private readonly MatFormField _paidDateField;
-    private readonly ComboBox _method = new() { MinWidth = 200, ItemsSource = new[] { "Überweisung", "Lastschrift", "Karte", "Bar", "PayPal" } };
+    /// <summary>The payment methods as they are stored (German, data of the expense); the combo box shows their labels at the same index.</summary>
+    private static readonly string[] Methods = ["Überweisung", "Lastschrift", "Karte", "Bar", "PayPal"];
+    private readonly ComboBox _method = new() { MinWidth = 200, ItemsSource = new[] { T("Überweisung", "Bank transfer"), T("Lastschrift", "Direct debit"), T("Karte", "Card"), T("Bar", "Cash"), "PayPal" } };
     private readonly ToggleSwitch _reviewed = new() { OnContent = "", OffContent = "" };
     private readonly TextBox _note = new() { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60 };
     private readonly StackPanel _files = new() { Spacing = 6 };
-    private readonly Button _addFile = Ui.Button("paperclip", "Beleg hinzufügen …");
-    private readonly Button _save = Ui.Button("save", "Speichern", "MatButton.Primary");
-    private readonly Button _back = Ui.Button("back", "Zurück");
-    private readonly Button _delete = Ui.Button("trash", "Löschen", "MatButton.Danger");
+    private readonly Button _addFile = Ui.Button("paperclip", T("Beleg hinzufügen …", "Add receipt …"));
+    private readonly Button _save = Ui.Button("save", T("Speichern", "Save"), "MatButton.Primary");
+    private readonly Button _back = Ui.Button("back", T("Zurück", "Back"));
+    private readonly Button _delete = Ui.Button("trash", T("Löschen", "Delete"), "MatButton.Danger");
     private readonly Button _openInMatBill;
     private Expense _expense = new();
 
     public ExpenseForm()
     {
         _openInMatBill = OpenInMatBill.Create(() => _expense);
-        foreach (var (box, name) in new (Control, string)[] { (_supplier, "Lieferant"), (_description, "Beschreibung"), (_date, "Datum"), (_receiptNumber, "Belegnummer"), (_category, "Kategorie"),
-                     (_gross, "Bruttobetrag"), (_taxRate, "Steuersatz"), (_paid, "Bezahlt"), (_paidDate, "Bezahlt am"), (_method, "Zahlungsart"), (_reviewed, "Geprüft"), (_note, "Notiz") })
+        foreach (var (box, name) in new (Control, string)[] { (_supplier, T("Lieferant", "Supplier")), (_description, T("Beschreibung", "Description")), (_date, T("Datum", "Date")), (_receiptNumber, T("Belegnummer", "Receipt number")), (_category, T("Kategorie", "Category")),
+                     (_gross, T("Bruttobetrag", "Gross amount")), (_taxRate, T("Steuersatz", "Tax rate")), (_paid, T("Bezahlt", "Paid")), (_paidDate, T("Bezahlt am", "Paid on")), (_method, T("Zahlungsart", "Payment method")), (_reviewed, T("Geprüft", "Checked")), (_note, T("Notiz", "Note")) })
         {
             AutomationProperties.SetName(box, name);
         }
@@ -244,28 +246,28 @@ public sealed class ExpenseForm : UserControl
         _gross.TextChanged += (_, _) => ShowAmounts();
         _taxRate.TextChanged += (_, _) => ShowAmounts();
         _netAndTax.Themed("MatText.Muted");
-        _taxField = _fields.Add(nameof(Expense.TaxRate), "Steuersatz (%)", _taxRate, tab: _receiptTab);
-        _paidDateField = _fields.Add(nameof(Expense.PaidDate), "Bezahlt am", _paidDate, tab: _receiptTab);
+        _taxField = _fields.Add(nameof(Expense.TaxRate), T("Steuersatz (%)", "Tax rate (%)"), _taxRate, tab: _receiptTab);
+        _paidDateField = _fields.Add(nameof(Expense.PaidDate), T("Bezahlt am", "Paid on"), _paidDate, tab: _receiptTab);
         _paid.IsCheckedChanged += (_, _) => _paidDateField.IsVisible = _paid.IsChecked == true;
         _receiptTab.Content = PageFrame.FormBody(new StackPanel
         {
             Spacing = 4,
             Children =
             {
-                FormFields.Pair(_fields.Add(nameof(Expense.Supplier), "Lieferant", _supplier, tab: _receiptTab), _fields.Add(nameof(Expense.Description), "Beschreibung", _description, tab: _receiptTab)),
-                FormFields.Pair(_fields.Add(nameof(Expense.Date), "Belegdatum", _date, tab: _receiptTab), _fields.Add(nameof(Expense.ReceiptNumber), "Belegnummer", _receiptNumber, "Die Rechnungsnummer des Lieferanten.", _receiptTab)),
-                _fields.Add(nameof(Expense.Category), "Kategorie", _category, tab: _receiptTab),
-                FormFields.Section("Betrag"),
-                FormFields.Pair(_fields.Add(nameof(Expense.GrossAmount), "Bruttobetrag (€)", _gross, "Der Betrag auf dem Beleg.", _receiptTab), _taxField),
+                FormFields.Pair(_fields.Add(nameof(Expense.Supplier), T("Lieferant", "Supplier"), _supplier, tab: _receiptTab), _fields.Add(nameof(Expense.Description), T("Beschreibung", "Description"), _description, tab: _receiptTab)),
+                FormFields.Pair(_fields.Add(nameof(Expense.Date), T("Belegdatum", "Receipt date"), _date, tab: _receiptTab), _fields.Add(nameof(Expense.ReceiptNumber), T("Belegnummer", "Receipt number"), _receiptNumber, T("Die Rechnungsnummer des Lieferanten.", "The supplier’s invoice number."), _receiptTab)),
+                _fields.Add(nameof(Expense.Category), T("Kategorie", "Category"), _category, tab: _receiptTab),
+                FormFields.Section(T("Betrag", "Amount")),
+                FormFields.Pair(_fields.Add(nameof(Expense.GrossAmount), T("Bruttobetrag (€)", "Gross amount (€)"), _gross, T("Der Betrag auf dem Beleg.", "The amount on the receipt."), _receiptTab), _taxField),
                 _netAndTax,
-                FormFields.Section("Zahlung"),
-                FormFields.SwitchRow("Bezahlt", null, _paid),
-                FormFields.Pair(_paidDateField, _fields.Add(nameof(Expense.PaymentMethod), "Zahlungsart", _method, tab: _receiptTab)),
-                FormFields.SwitchRow("Geprüft", "Aus einer Datei gelesene Beträge prüfst du einmal – dann verschwindet die Markierung.", _reviewed),
-                _fields.Add(nameof(Expense.Note), "Notiz", _note, tab: _receiptTab),
+                FormFields.Section(T("Zahlung", "Payment")),
+                FormFields.SwitchRow(T("Bezahlt", "Paid"), null, _paid),
+                FormFields.Pair(_paidDateField, _fields.Add(nameof(Expense.PaymentMethod), T("Zahlungsart", "Payment method"), _method, tab: _receiptTab)),
+                FormFields.SwitchRow(T("Geprüft", "Checked"), T("Aus einer Datei gelesene Beträge prüfst du einmal – dann verschwindet die Markierung.", "You check amounts read from a file once – then the mark goes away."), _reviewed),
+                _fields.Add(nameof(Expense.Note), T("Notiz", "Note"), _note, tab: _receiptTab),
             },
         });
-        _addFile.Click += async (_, _) => await AddFilesAsync(await FilePicker.OpenAsync(this, "Beleg wählen", "Belege", ExpenseService.ReceiptExtensions, allowMultiple: true));
+        _addFile.Click += async (_, _) => await AddFilesAsync(await FilePicker.OpenAsync(this, T("Beleg wählen", "Choose receipt"), T("Belege", "Receipts"), ExpenseService.ReceiptExtensions, allowMultiple: true));
         _filesTab.Content = PageFrame.FormBody(new StackPanel { Spacing = 12, Children = { _files, new ActionBar { Children = { _addFile } } } });
         _tabs.Items.Add(_receiptTab);
         _tabs.Items.Add(_filesTab);
@@ -297,8 +299,8 @@ public sealed class ExpenseForm : UserControl
 
     internal Button SaveButton => _save;
 
-    internal static Task<bool> ConfirmDeleteAsync(Control owner, Expense expense) => ConfirmDialog.AskAsync(Ui.WindowOf(owner), "Ausgabe löschen?",
-        $"„{expense.Supplier}“ über {BillCells.Money(expense.GrossAmount)} kommt mit den Belegdateien in den Papierkorb der Bibliothek.", "Löschen", isDestructive: true);
+    internal static Task<bool> ConfirmDeleteAsync(Control owner, Expense expense) => ConfirmDialog.AskAsync(Ui.WindowOf(owner), T("Ausgabe löschen?", "Delete expense?"),
+        F("„{0}“ über {1} kommt mit den Belegdateien in den Papierkorb der Bibliothek.", "“{0}” for {1} goes to the library’s trash with its receipt files.", expense.Supplier, BillCells.Money(expense.GrossAmount)), T("Löschen", "Delete"), isDestructive: true);
 
     public void Load(Guid? id)
     {
@@ -307,7 +309,7 @@ public sealed class ExpenseForm : UserControl
         var company = CompanyService.Get();
         _expense = (id is { } known ? ExpenseService.Find(known) : null) ?? ExpenseService.New();
         var isNew = _expense.Revision == 0;
-        _frame.TitleText.Text = isNew ? "Neue Ausgabe" : $"Ausgabe {_expense.Supplier}";
+        _frame.TitleText.Text = isNew ? T("Neue Ausgabe", "New expense") : F("Ausgabe {0}", "Expense {0}", _expense.Supplier);
         _frame.Subtitle = isNew ? "" : $"{BillCells.Date(_expense.Date)} · {BillCells.Money(_expense.GrossAmount)}";
         _supplier.Text = _expense.Supplier;
         _description.Text = _expense.Description;
@@ -327,11 +329,11 @@ public sealed class ExpenseForm : UserControl
         _paid.IsChecked = _expense.Status == ExpenseStatus.Paid;
         _paidDate.Text = BillCells.Date(_expense.PaidDate ?? _expense.Date);
         _paidDateField.IsVisible = _paid.IsChecked == true;
-        _method.SelectedItem = _expense.PaymentMethod;
+        _method.SelectedIndex = Array.IndexOf(Methods, _expense.PaymentMethod);
         _reviewed.IsChecked = !_expense.NeedsReview;
         _note.Text = _expense.Note;
         ShowFiles();
-        _filesTab.Header = _expense.Receipts.Count > 0 ? $"Dateien ({_expense.Receipts.Count})" : "Dateien";
+        _filesTab.Header = _expense.Receipts.Count > 0 ? F("Dateien ({0})", "Files ({0})", _expense.Receipts.Count) : T("Dateien", "Files");
         _delete.IsVisible = !isNew;
         OpenInMatBill.Update(_openInMatBill, _expense);
         _save.IsEnabled = _delete.IsEnabled = _addFile.IsEnabled = LibraryService.CanWrite;
@@ -350,7 +352,7 @@ public sealed class ExpenseForm : UserControl
         }
 
         var (net, tax, _) = ExpenseService.Amounts(null, gross, rate);
-        _netAndTax.Text = CompanyService.Get().SmallBusiness ? "Als Kleinunternehmer zählt der Bruttobetrag." : $"Netto {BillCells.Money(net)} · Vorsteuer {BillCells.Money(tax)}";
+        _netAndTax.Text = CompanyService.Get().SmallBusiness ? T("Als Kleinunternehmer zählt der Bruttobetrag.", "As a small business, the gross amount counts.") : F("Netto {0} · Vorsteuer {1}", "Net {0} · Input tax {1}", BillCells.Money(net), BillCells.Money(tax));
     }
 
     private void ShowFiles()
@@ -358,18 +360,18 @@ public sealed class ExpenseForm : UserControl
         _files.Children.Clear();
         if (_expense.Revision == 0)
         {
-            _files.Children.Add(Ui.Text("Speichere die Ausgabe, dann kannst du Belegdateien anhängen (oder ziehe sie hierher).", "MatText.Muted"));
+            _files.Children.Add(Ui.Text(T("Speichere die Ausgabe, dann kannst du Belegdateien anhängen (oder ziehe sie hierher).", "Save the expense, then you can attach receipt files (or drag them here)."), "MatText.Muted"));
             return;
         }
 
         if (_expense.Receipts.Count == 0)
         {
-            _files.Children.Add(Ui.Text("Noch keine Belegdatei – füge eine hinzu oder ziehe sie hierher.", "MatText.Muted"));
+            _files.Children.Add(Ui.Text(T("Noch keine Belegdatei – füge eine hinzu oder ziehe sie hierher.", "No receipt file yet – add one or drag it here."), "MatText.Muted"));
         }
 
         foreach (var receipt in _expense.Receipts)
         {
-            var open = Ui.Button("external", "Öffnen");
+            var open = Ui.Button("external", T("Öffnen", "Open"));
             var name = receipt;
             open.Click += async (_, _) => await PageActions.RunAsync(_frame.Message, async () => Ui.OpenExternal(await ExpenseService.ReceiptFileAsync(_expense.Id, name)));
             var label = new TextBlock { Text = receipt, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -401,7 +403,7 @@ public sealed class ExpenseForm : UserControl
 
         Load(_expense.Id);
         _tabs.SelectedItem = _filesTab;
-        _frame.Message.Show(files.Count == 1 ? "Der Beleg ist angehängt." : $"{files.Count} Belege sind angehängt.", InfoSeverity.Success);
+        _frame.Message.Show(files.Count == 1 ? T("Der Beleg ist angehängt.", "The receipt is attached.") : F("{0} Belege sind angehängt.", "{0} receipts are attached.", files.Count), InfoSeverity.Success);
     }
 
     private async Task SaveAsync()
@@ -417,13 +419,13 @@ public sealed class ExpenseForm : UserControl
         _fields.Clear();
         if (BillCells.ParseDate(_date.Text) is not { } date)
         {
-            _fields.ShowError(nameof(Expense.Date), "Gib das Datum des Belegs an (TT.MM.JJJJ).");
+            _fields.ShowError(nameof(Expense.Date), T("Gib das Datum des Belegs an (TT.MM.JJJJ).", "Enter the date of the receipt (DD.MM.YYYY)."));
             return false;
         }
 
         if (BillCells.Parse(_gross.Text) is not { } gross)
         {
-            _fields.ShowError(nameof(Expense.GrossAmount), "Gib den Betrag an, z. B. 39,99.");
+            _fields.ShowError(nameof(Expense.GrossAmount), T("Gib den Betrag an, z. B. 39,99.", "Enter the amount, e.g. 39.99."));
             return false;
         }
 
@@ -431,7 +433,7 @@ public sealed class ExpenseForm : UserControl
         var rate = smallBusiness ? 0m : BillCells.Parse(_taxRate.Text) ?? -1m;
         if (rate < 0)
         {
-            _fields.ShowError(nameof(Expense.TaxRate), "Gib den Steuersatz an, z. B. 19.");
+            _fields.ShowError(nameof(Expense.TaxRate), T("Gib den Steuersatz an, z. B. 19.", "Enter the tax rate, e.g. 19."));
             return false;
         }
 
@@ -451,7 +453,7 @@ public sealed class ExpenseForm : UserControl
             TaxRate = rate,
             Status = paid ? ExpenseStatus.Paid : ExpenseStatus.Open,
             PaidDate = paidDate,
-            PaymentMethod = _method.SelectedItem as string ?? "Überweisung",
+            PaymentMethod = _method.SelectedIndex >= 0 ? Methods[_method.SelectedIndex] : "Überweisung",
             NeedsReview = _reviewed.IsChecked != true,
             Note = _note.Text ?? "",
         };

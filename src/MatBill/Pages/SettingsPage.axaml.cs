@@ -37,6 +37,8 @@ public partial class SettingsPage : UserControl
     public SettingsPage()
     {
         InitializeComponent();
+        PolicyHint.Text = T("Administratoren können MatBill per Richtlinie einschränken (LockConfiguration, DisableCloud, DisableUpdates, DisableDelete, DisableMatBill) – unter Windows in HKLM\\SOFTWARE\\Policies\\MatBill, unter macOS per Konfigurationsprofil info.schmoldt.matbill.desktop.",
+            "Administrators can restrict MatBill by policy (LockConfiguration, DisableCloud, DisableUpdates, DisableDelete, DisableMatBill) – on Windows in HKLM\\SOFTWARE\\Policies\\MatBill, on macOS with the configuration profile info.schmoldt.matbill.desktop.");
         AutostartSwitch.IsCheckedChanged += (_, _) => Apply(() =>
         {
             if (AutostartSwitch.IsChecked == true)
@@ -102,11 +104,12 @@ public partial class SettingsPage : UserControl
             var locked = AccessPolicy.IsConfigurationLocked;
             if (locked)
             {
-                PolicyNote.Show("Von deiner Organisation festgelegt: die Einstellungen sind gesperrt (Richtlinie LockConfiguration). Du kannst sie ansehen, aber nicht ändern.", InfoSeverity.Info);
+                PolicyNote.Show(T("Von deiner Organisation festgelegt: die Einstellungen sind gesperrt (Richtlinie LockConfiguration). Du kannst sie ansehen, aber nicht ändern.",
+                    "Set by your organization: the settings are locked (policy LockConfiguration). You can view them, but not change them."), InfoSeverity.Info);
             }
             else if (AccessPolicy.IsCloudDisabled || AccessPolicy.AreUpdatesDisabled || AccessPolicy.IsDeleteDisabled || AccessPolicy.IsMatBillDisabled)
             {
-                PolicyNote.Show("Von deiner Organisation festgelegt: was eine Richtlinie bestimmt, ist hier ausgeschaltet.", InfoSeverity.Info);
+                PolicyNote.Show(T("Von deiner Organisation festgelegt: was eine Richtlinie bestimmt, ist hier ausgeschaltet.", "Set by your organization: what a policy decides is turned off here."), InfoSeverity.Info);
             }
             else
             {
@@ -120,7 +123,7 @@ public partial class SettingsPage : UserControl
             LanguageRow.Show(settings.Language);
             WatchIntervalBox.Value = settings.WatchIntervalSeconds;
             NotifySeriesSwitch.IsChecked = settings.NotifySeries;
-            ExportFolderRow.Description = settings.ExportFolder.Length > 0 ? settings.ExportFolder : "Noch kein Export – der erste schlägt den Dokumente-Ordner vor.";
+            ExportFolderRow.Description = settings.ExportFolder.Length > 0 ? settings.ExportFolder : T("Noch kein Export – der erste schlägt den Dokumente-Ordner vor.", "No export yet – the first one suggests the Documents folder.");
             CheckUpdatesSwitch.IsChecked = settings.CheckForUpdates;
             AutoInstallSwitch.IsChecked = settings.InstallUpdatesAutomatically;
             foreach (var control in new Control[]
@@ -136,7 +139,7 @@ public partial class SettingsPage : UserControl
             {
                 "release" => "Release (Branch main)",
                 "nightly" => "Nightly (Branch dev)",
-                _ => "Lokaler Build – keine Updates",
+                _ => T("Lokaler Build – keine Updates", "Local build – no updates"),
             };
             LastCheckText.Text = UpdateService.LastCheck is { } last ? Formats.When(last) : "–";
             CheckUpdateButton.IsEnabled = UpdateService.CanUpdate;
@@ -160,7 +163,8 @@ public partial class SettingsPage : UserControl
         CloudLogin.IsEnabled = !AccessPolicy.IsCloudDisabled;
         if (AccessPolicy.IsCloudDisabled)
         {
-            CloudMessage.Show("Von deiner Organisation festgelegt: die Cloud-Synchronisierung ist ausgeschaltet (Richtlinie DisableCloud).", InfoSeverity.Warning);
+            CloudMessage.Show(T("Von deiner Organisation festgelegt: die Cloud-Synchronisierung ist ausgeschaltet (Richtlinie DisableCloud).",
+                "Set by your organization: cloud sync is turned off (policy DisableCloud)."), InfoSeverity.Warning);
         }
         else if (status.State == CloudState.SignedOut)
         {
@@ -204,22 +208,22 @@ public partial class SettingsPage : UserControl
         BackupNowButton.IsEnabled = canBackUp;
         RestoreButton.IsEnabled = !AccessPolicy.IsCloudDisabled;
         BackupDailyRow.Description = library is null
-            ? "Einmal am Tag die geöffnete Ablage, solange MatBill läuft."
+            ? T("Einmal am Tag die geöffnete Ablage, solange MatBill läuft.", "Once a day the open library, while MatBill is running.")
             : !CloudBackupService.CanBackUp(library)
-                ? $"„{library.Name}“ liegt in MatBill – MatBill sichert sie selbst."
+                ? F("„{0}“ liegt in MatBill – MatBill sichert sie selbst.", "“{0}” is in MatBill – MatBill backs it up itself.", library.Name)
                 : CloudBackupService.LastBackupOf(library.Id) is { } at
-                    ? $"Einmal am Tag die geöffnete Ablage. „{library.Name}“ zuletzt gesichert: {Formats.When(at)}."
-                    : $"Einmal am Tag die geöffnete Ablage. „{library.Name}“ ist noch nicht gesichert.";
+                    ? F("Einmal am Tag die geöffnete Ablage. „{0}“ zuletzt gesichert: {1}.", "Once a day the open library. “{0}” last backed up: {1}.", library.Name, Formats.When(at))
+                    : F("Einmal am Tag die geöffnete Ablage. „{0}“ ist noch nicht gesichert.", "Once a day the open library. “{0}” is not backed up yet.", library.Name);
     }
 
     private async void OnBackupNowClick(object? sender, RoutedEventArgs e)
     {
         BackupNowButton.IsEnabled = false;
-        CloudMessage.Show("Die Ablage wird gesichert …", InfoSeverity.Info);
+        CloudMessage.Show(T("Die Ablage wird gesichert …", "Backing up the library …"), InfoSeverity.Info);
         try
         {
             var backup = await CloudBackupService.BackUpNowAsync();
-            CloudMessage.Show($"Gesichert: {backup.Name} ({Formats.Bytes(backup.Size)}).", InfoSeverity.Success);
+            CloudMessage.Show(F("Gesichert: {0} ({1}).", "Backed up: {0} ({1}).", backup.Name, Formats.Bytes(backup.Size)), InfoSeverity.Success);
         }
         catch (BusinessException exception)
         {
@@ -227,7 +231,7 @@ public partial class SettingsPage : UserControl
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException or UnauthorizedAccessException)
         {
-            CloudMessage.Show($"Die Sicherung ist fehlgeschlagen: {exception.Message}", InfoSeverity.Error);
+            CloudMessage.Show(F("Die Sicherung ist fehlgeschlagen: {0}", "The backup failed: {0}", exception.Message), InfoSeverity.Error);
         }
         finally
         {
@@ -250,19 +254,19 @@ public partial class SettingsPage : UserControl
 
         if (backups.Count == 0)
         {
-            CloudMessage.Show("In MatCloud liegt noch keine Sicherung von MatBill.", InfoSeverity.Info);
+            CloudMessage.Show(T("In MatCloud liegt noch keine Sicherung von MatBill.", "There is no MatBill backup in MatCloud yet."), InfoSeverity.Info);
             return;
         }
 
         var entries = backups.Select(b => new ChoiceEntry(b.Id, "archive", b.Name,
-            $"{Formats.When(b.CreatedAt)} · {b.DeviceName}{(b.FromThisComputer ? " (dieser Computer)" : "")} · {Formats.Bytes(b.Size)}")).ToList();
-        var id = await ChooseDialog.ShowAsync(Ui.WindowOf(this), "Sicherung wiederherstellen", "Weiter", entries);
+            $"{Formats.When(b.CreatedAt)} · {b.DeviceName}{(b.FromThisComputer ? T(" (dieser Computer)", " (this computer)") : "")} · {Formats.Bytes(b.Size)}")).ToList();
+        var id = await ChooseDialog.ShowAsync(Ui.WindowOf(this), T("Sicherung wiederherstellen", "Restore backup"), T("Weiter", "Next"), entries);
         if (id is null)
         {
             return;
         }
 
-        var folder = await FolderPicker.PickAsync(this, "Leeren Ordner für die wiederhergestellte Ablage wählen");
+        var folder = await FolderPicker.PickAsync(this, T("Leeren Ordner für die wiederhergestellte Ablage wählen", "Choose an empty folder for the restored library"));
         if (folder is null)
         {
             return;
@@ -270,12 +274,12 @@ public partial class SettingsPage : UserControl
 
         var chosen = backups.First(b => b.Id == id);
         var name = chosen.Name.StartsWith("MatBill ", StringComparison.Ordinal) ? chosen.Name[8..] : chosen.Name;
-        name = (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name) + " (Sicherung)";
-        CloudMessage.Show("Die Sicherung wird geladen …", InfoSeverity.Info);
+        name = (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name) + T(" (Sicherung)", " (backup)");
+        CloudMessage.Show(T("Die Sicherung wird geladen …", "Loading the backup …"), InfoSeverity.Info);
         try
         {
             var library = await CloudBackupService.RestoreAsync(id, folder, name);
-            CloudMessage.Show($"Wiederhergestellt als neue Ablage „{library.Name}“ in {library.FolderPath}. Öffne sie oben über die Ablagen.", InfoSeverity.Success);
+            CloudMessage.Show(F("Wiederhergestellt als neue Ablage „{0}“ in {1}. Öffne sie oben über die Ablagen.", "Restored as the new library “{0}” in {1}. Open it at the top through the libraries.", library.Name, library.FolderPath), InfoSeverity.Success);
         }
         catch (BusinessException exception)
         {
@@ -283,7 +287,7 @@ public partial class SettingsPage : UserControl
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            CloudMessage.Show($"Das Wiederherstellen ist fehlgeschlagen: {exception.Message}", InfoSeverity.Error);
+            CloudMessage.Show(F("Das Wiederherstellen ist fehlgeschlagen: {0}", "The restore failed: {0}", exception.Message), InfoSeverity.Error);
         }
     }
 
@@ -328,7 +332,7 @@ public partial class SettingsPage : UserControl
 
     private async void OnPickExportFolderClick(object? sender, RoutedEventArgs e)
     {
-        if (await Dialogs.FolderPicker.PickAsync(this, "Exportordner wählen", SettingsService.Get().ExportFolder) is { } folder)
+        if (await Dialogs.FolderPicker.PickAsync(this, T("Exportordner wählen", "Choose the export folder"),SettingsService.Get().ExportFolder) is { } folder)
         {
             Apply(() => SettingsService.Remember(settings => settings with { ExportFolder = folder }));
             Load();
@@ -339,9 +343,10 @@ public partial class SettingsPage : UserControl
 
     private async void OnResetClick(object? sender, RoutedEventArgs e)
     {
-        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), "Einstellungen zurücksetzen?",
-                "Erscheinungsbild, Bibliothek, Export und Updates gehen auf den Anfang. Bibliotheken und die Cloud bleiben.",
-                "Zurücksetzen", isDestructive: true))
+        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), T("Einstellungen zurücksetzen?", "Reset settings?"),
+                T("Erscheinungsbild, Bibliothek, Export und Updates gehen auf den Anfang. Bibliotheken und die Cloud bleiben.",
+                    "Appearance, library, export and updates go back to the start. Libraries and the cloud stay."),
+                T("Zurücksetzen", "Reset"), isDestructive: true))
         {
             return;
         }
@@ -349,7 +354,7 @@ public partial class SettingsPage : UserControl
         Apply(() =>
         {
             SettingsService.Update(current => new AppSettings { FirstStartDone = current.FirstStartDone, WindowWidth = current.WindowWidth, WindowHeight = current.WindowHeight });
-            PageMessage.Show("Die Einstellungen sind zurückgesetzt.", InfoSeverity.Success);
+            PageMessage.Show(T("Die Einstellungen sind zurückgesetzt.", "The settings have been reset."), InfoSeverity.Success);
         });
     }
 
@@ -380,7 +385,7 @@ public partial class SettingsPage : UserControl
             if (await CloudSyncService.ConnectInBrowserAsync(ServerUrlBox.Text ?? "", DeviceNameBox.Text ?? "", start => Ui.Post(() => ShowBrowserCode(start)),
                     Ui.OpenExternal, _browserSignIn.Token))
             {
-                CloudMessage.Show("Verbunden. Deine Bibliotheken werden jetzt mit der MatCloud abgeglichen.", InfoSeverity.Success);
+                CloudMessage.Show(T("Verbunden. Deine Bibliotheken werden jetzt mit der MatCloud abgeglichen.", "Connected. Your libraries are now synced with MatCloud."), InfoSeverity.Success);
             }
         }
         catch (BusinessException exception)
@@ -454,7 +459,7 @@ public partial class SettingsPage : UserControl
             FormErrors.ShowError(this, null, "");
             await CloudSyncService.ConnectAsync(ServerUrlBox.Text ?? "", UserNameBox.Text ?? "", PasswordBox.Text ?? "", DeviceNameBox.Text ?? "");
             PasswordBox.Text = "";
-            CloudMessage.Show("Verbunden. Deine Bibliotheken werden jetzt mit der MatCloud abgeglichen.", InfoSeverity.Success);
+            CloudMessage.Show(T("Verbunden. Deine Bibliotheken werden jetzt mit der MatCloud abgeglichen.", "Connected. Your libraries are now synced with MatCloud."), InfoSeverity.Success);
         }
         catch (BusinessException exception)
         {
@@ -476,15 +481,16 @@ public partial class SettingsPage : UserControl
 
     private async void OnDisconnectClick(object? sender, RoutedEventArgs e)
     {
-        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), "Von der Cloud abmelden?",
-                "Dieser Computer wird aus deinem Cloud-Konto entfernt und gleicht nicht mehr ab. Bibliotheken und ihre Dateien auf diesem Computer bleiben erhalten.",
-                "Abmelden", isDestructive: true))
+        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), T("Von der Cloud abmelden?", "Sign out of the cloud?"),
+                T("Dieser Computer wird aus deinem Cloud-Konto entfernt und gleicht nicht mehr ab. Bibliotheken und ihre Dateien auf diesem Computer bleiben erhalten.",
+                    "This computer is removed from your cloud account and stops syncing. Libraries and their files on this computer are kept."),
+                T("Abmelden", "Sign out"), isDestructive: true))
         {
             return;
         }
 
         await CloudSyncService.DisconnectAsync();
-        CloudMessage.Show("Abgemeldet.", InfoSeverity.Info);
+        CloudMessage.Show(T("Abgemeldet.", "Signed out."), InfoSeverity.Info);
         LoadCloud();
     }
 
@@ -530,7 +536,7 @@ public partial class SettingsPage : UserControl
         }
         catch (Exception exception) when (exception is BusinessException or HttpRequestException or IOException)
         {
-            UpdateMessage.Show($"Das Update ist fehlgeschlagen: {exception.Message}", InfoSeverity.Error);
+            UpdateMessage.Show(F("Das Update ist fehlgeschlagen: {0}", "The update failed: {0}", exception.Message), InfoSeverity.Error);
             InstallUpdateButton.IsEnabled = CheckUpdateButton.IsEnabled = true;
             UpdateProgress.IsVisible = false;
         }

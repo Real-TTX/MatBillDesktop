@@ -12,7 +12,7 @@ after what it is, the PDF beside it – with `.thixbill/` (manifest, journals pe
 **No database in the library**; each computer keeps an index (`index.json`) as a cache. A library lives in a **folder** here, in a **cloud
 library** (a local folder MatCloud mirrors file by file), on an **SMB share** (several computers at once) or in **MatBill** (its app API
 `/api/app/v1`: [docs/MATBILL-API.md](docs/MATBILL-API.md), MatBill `docs/APP-API.md`). **MatCloud** (sibling repository
-`../MatCloud`, app id `bill`, contract 1.29.0: the general sync, **mail** – a document goes out through MatBill (a MatBill library), else the cloud, else in the mail program – and **backups** of a library). UI language German, documents German; code, comments and identifiers English.
+`../MatCloud`, app id `bill`, contract 1.29.0: the general sync, **mail** – a document goes out through MatBill (a MatBill library), else the cloud, else in the mail program – and **backups** of a library). UI in **German and English** (MatDesign docs/LANGUAGES.md: the system decides, the setting Sprache/Language in Allgemein overrides it at the next start), documents German whatever the program speaks; code, comments and identifiers English.
 
 Stack: **.NET 10**, C#. Desktop: **Avalonia 11.3** with **MatDesktop** (the desktop toolkit of MatDesign), SQLite (Microsoft.Data.Sqlite, only
 the list of libraries), **QuestPDF** (Community licence, set in `InvoicePdf`'s static constructor), **ZUGFeRD-csharp**, **PdfPig** – the same
@@ -51,13 +51,14 @@ the value reads it as off, an autostart already set up stays).
   Tests never touch real data, the Keychain, the registry or LaunchAgents (`TestData`). `SampleLibrary` (Core) makes "Nordlicht Design"
   through the services (company, four customers, four products, invoices paid/open/overdue/cancelled, quotes, a draft, a series, expenses):
   tests, self test and snapshots use it.
-- **Snapshots:** `dotnet run --project src/MatBill -- --snapshot docs/images` draws every window headless (light, dark) from the sample
+- **Snapshots:** `dotnet run --project src/MatBill -- --snapshot docs/images [--language en]` draws every window headless (light, dark) from the sample
   library with pinned clock 12.11.2026 14:32, version 1.0.0, computer ANNA-PC. A new page: add it to `Snapshot.cs` (`ThemedPictures`).
 - `MatBill.exe --self-test <report>` checks the published (trimmed) program (JSON, SQLite, the sample library, QuestPDF, ZUGFeRD read back with
   PdfPig, XRechnung, the export ZIP, token store, shortcuts, every window); CI runs it after every Windows publish.
+- **Texts: German and English.** Every text a person reads in the program is a pair, German first: `T("Speichern", "Save")` / `F("{0} Rechnungen", "{0} invoices", n)` in `src/MatBill` (global static using of `MatDesktop.MatLanguage`; `MatLanguage.T` in a generic class with a type parameter `T`), the same in `src/MatBill.Core` (`CoreLanguage`), `{mat:T Speichern, Save}` in AXAML. `App.ApplyLanguage` (in `App.Initialize`, from `AppSettings.Language`; `App.LanguageForTests` first) sets the cultures of the process; `Program.Main` starts with `MatRestart.WaitForPrevious`. **The business documents are not the program**: the paper, the PDF, the e-invoice, the mail draft to a customer (`Documents/`, `InvoiceMailService`), the defaults printed on them (Company.cs, titles, payment methods – the forms store the German value and show a pair: `DocumentForm.PaymentMethods`/`MethodLabel`, `ExpensePages.Methods`), the export's files (`Rechnungen.csv` …) stay German. Data stays as it is too (folders and files, journal lines, number claims, the sample library). Never change the German text of a pair without the tests (they read German: `GermanTexts` pins it in both test projects; `MATBILL_TEST_SYSTEM_CULTURE=en-US` plays an English CI runner – run the tests once with it before a push); `LanguageTests` opens every page and form in English and fails for a German word (the texts of the library's records are data). Snapshots: `--language en` draws them in English (German without it); the self test runs in German.
 - **The MatCloud contract** (`src/MatBill.Core/MatCloud/`) is a COPY: never edit it here. Change it in MatCloud and copy it again with
   `node ../MatCloud/tools/contract-copy.js src/MatBill.Core`. Collections: `libraries`, `files`.
-- **MatDesktop** (`src/MatBill/MatDesktop/`) is a COPY from MatDesign (0.5.1): never edit it here (the sidebar is our own `Controls/BillSidebar`).
+- **MatDesktop** (`src/MatBill/MatDesktop/`) is a COPY from MatDesign (0.6.1): never edit it here (the sidebar is our own `Controls/BillSidebar`).
   The menu of the program on macOS is MatDesktop's (`MatAppMenu.Install` in `App.Initialize`; no `UseMatAppMenu()`: the program's own
   `MacOSPlatformOptions` set `DisableDefaultApplicationMenuItems`, which the menu reads): "Über MatBill" opens the main window on About, "Einstellungen …" (⌘,) on the settings, "MatBill beenden" (⌘Q) ends it like the tray's "Beenden".
 - Icons: `cd tools && npm install && node logo.js && node render-icons.js` renders `branding/*.svg` into `branding/png` and `src/MatBill/Assets`

@@ -55,28 +55,28 @@ public static class RecurringService
         session.EnsureWritable();
         if (series.Name.Trim().Length == 0)
         {
-            throw new BusinessException("Gib der Serie einen Namen, z. B. „Wartung Beispiel GmbH“.", nameof(RecurringInvoice.Name));
+            throw new BusinessException(T("Gib der Serie einen Namen, z. B. „Wartung Beispiel GmbH“.", "Give the recurring invoice a name, e.g. “Maintenance Example Ltd”."), nameof(RecurringInvoice.Name));
         }
 
         var customer = series.CustomerId is { } id ? CustomerService.Find(id) : null;
         if (customer is null && series.Recipient.Name.Trim().Length == 0)
         {
-            throw new BusinessException("Wähle den Kunden der Serie.", nameof(RecurringInvoice.CustomerId));
+            throw new BusinessException(T("Wähle den Kunden der Serie.", "Choose the customer of the recurring invoice."), nameof(RecurringInvoice.CustomerId));
         }
 
         if (series.EndDate is { } end && end < series.StartDate)
         {
-            throw new BusinessException("Die Serie endet vor ihrem Beginn.", nameof(RecurringInvoice.EndDate));
+            throw new BusinessException(T("Die Serie endet vor ihrem Beginn.", "The recurring invoice ends before it starts."), nameof(RecurringInvoice.EndDate));
         }
 
         if (!series.Lines.Any(line => line.Name.Trim().Length > 0))
         {
-            throw new BusinessException("Die Serie braucht mindestens eine Position mit einer Bezeichnung.");
+            throw new BusinessException(T("Die Serie braucht mindestens eine Position mit einer Bezeichnung.", "The recurring invoice needs at least one line item with a description."));
         }
 
         if (series.PaymentTermDays is < 0 or > 365)
         {
-            throw new BusinessException("Das Zahlungsziel liegt zwischen 0 und 365 Tagen.", nameof(RecurringInvoice.PaymentTermDays));
+            throw new BusinessException(T("Das Zahlungsziel liegt zwischen 0 und 365 Tagen.", "Payment terms are between 0 and 365 days."), nameof(RecurringInvoice.PaymentTermDays));
         }
 
         var old = Find(series.Id);
@@ -99,7 +99,7 @@ public static class RecurringService
         var session = LibraryService.RequireSession();
         session.EnsureWritable();
         AccessPolicy.EnsureDeleteAllowed();
-        var series = Find(id) ?? throw new BusinessException("Diese Serie gibt es nicht mehr.");
+        var series = Find(id) ?? throw new BusinessException(T("Diese Serie gibt es nicht mehr.", "This recurring invoice no longer exists."));
         await session.ChangeOneByOneAsync(async () =>
         {
             await session.Source.DeleteAsync(session.Index, series, session.Stopping);

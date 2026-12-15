@@ -17,28 +17,28 @@ namespace MatBill.Pages;
 /// </summary>
 public sealed class LibrariesPage : UserControl
 {
-    private readonly PageFrame _frame = new("Bibliotheken", "Wo deine Rechnungen liegen: ein Ordner, eine Freigabe der NAS, die MatCloud oder MatBill. Jeder Computer mit derselben Verbindung sieht dieselbe Ablage.");
+    private readonly PageFrame _frame = new(T("Bibliotheken", "Libraries"), T("Wo deine Rechnungen liegen: ein Ordner, eine Freigabe der NAS, die MatCloud oder MatBill. Jeder Computer mit derselben Verbindung sieht dieselbe Ablage.", "Where your invoices are: a folder, a share of the NAS, MatCloud or MatBill. Every computer with the same connection sees the same files."));
     private readonly EntryList<LibrarySummary> _list;
-    private readonly Button _open = Ui.Button("folder-open", "Öffnen", "MatButton.Primary");
-    private readonly Button _add = Ui.Button("plus", "Neue Bibliothek");
-    private readonly Button _edit = Ui.Button("edit", "Bearbeiten");
-    private readonly Button _scan = Ui.Button("refresh", "Neu einlesen");
-    private readonly Button _openInMatBill = Ui.Button("external", "In MatBill öffnen");
-    private readonly Button _delete = Ui.Button("trash", "Entfernen", "MatButton.Danger");
+    private readonly Button _open = Ui.Button("folder-open", T("Öffnen", "Open"), "MatButton.Primary");
+    private readonly Button _add = Ui.Button("plus", T("Neue Bibliothek", "New library"));
+    private readonly Button _edit = Ui.Button("edit", T("Bearbeiten", "Edit"));
+    private readonly Button _scan = Ui.Button("refresh", T("Neu einlesen", "Rescan"));
+    private readonly Button _openInMatBill = Ui.Button("external", T("In MatBill öffnen", "Open in MatBill"));
+    private readonly Button _delete = Ui.Button("trash", T("Entfernen", "Remove"), "MatButton.Danger");
 
     public LibrariesPage()
     {
-        _list = new EntryList<LibrarySummary>("Bibliotheken suchen", "Bibliotheken", LibraryService.Summaries,
+        _list = new EntryList<LibrarySummary>(T("Bibliotheken suchen", "Search libraries"), T("Bibliotheken", "Libraries"), LibraryService.Summaries,
             (summary, search) => EntryList<LibrarySummary>.Has(summary.Library.Name, search) || EntryList<LibrarySummary>.Has(summary.Library.Address, search), summary => summary.Library.Id);
-        var kind = _list.Toolbar.AddChoice("Art", ["Alle Arten", "Ordner", "Netzwerkfreigabe", "MatBill", "MatCloud"], 180);
+        var kind = _list.Toolbar.AddChoice(T("Art", "Kind"), [T("Alle Arten", "All kinds"), T("Ordner", "Folder"), T("Netzwerkfreigabe", "Network share"), "MatBill", "MatCloud"], 180);
         _list.Arrange = entries => (kind.SelectedIndex > 0 ? entries.Where(summary => (int)summary.Library.Kind == kind.SelectedIndex - 1) : entries)
             .OrderByDescending(summary => summary.IsCurrent).ThenBy(summary => summary.Library.Name, StringComparer.CurrentCultureIgnoreCase);
         _list.Table
-            .AddColumn("Bibliothek", "2*", Cell)
-            .AddColumn("Ort", "3*", summary => DataTable<LibrarySummary>.TextCell(summary.Library.Address, "Mat.TextMuted"))
-            .AddColumn("Dokumente", "110", summary => DataTable<LibrarySummary>.TextCell(summary.DocumentCount >= 0 ? Formats.Count(summary.DocumentCount) : "–"), alignRight: true)
-            .AddColumn("Zustand", "200", summary => State(summary));
-        _list.Table.EmptyText = "Noch keine Bibliothek – lege eine an.";
+            .AddColumn(T("Bibliothek", "Library"), "2*", Cell)
+            .AddColumn(T("Ort", "Location"), "3*", summary => DataTable<LibrarySummary>.TextCell(summary.Library.Address, "Mat.TextMuted"))
+            .AddColumn(T("Dokumente", "Documents"), "110", summary => DataTable<LibrarySummary>.TextCell(summary.DocumentCount >= 0 ? Formats.Count(summary.DocumentCount) : "–"), alignRight: true)
+            .AddColumn(T("Zustand", "State"), "200", summary => State(summary));
+        _list.Table.EmptyText = T("Noch keine Bibliothek – lege eine an.", "No library yet – add one.");
         _list.Table.ItemActivated += async (_, summary) => await OpenAsync(summary.Library);
         _list.Table.SelectionChanged += (_, _) => UpdateActions();
         _open.Click += async (_, _) =>
@@ -61,7 +61,7 @@ public sealed class LibrariesPage : UserControl
             try
             {
                 var result = await LibraryService.ScanAsync();
-                ShowMessage(result.HasChanges ? $"Eingelesen: {result.Added} neu, {result.Changed} geändert, {result.Removed} entfernt." : "Eingelesen – nichts hat sich geändert.", InfoSeverity.Success);
+                ShowMessage(result.HasChanges ? F("Eingelesen: {0} neu, {1} geändert, {2} entfernt.", "Scanned: {0} new, {1} changed, {2} removed.", result.Added, result.Changed, result.Removed) : T("Eingelesen – nichts hat sich geändert.", "Scanned – nothing has changed."), InfoSeverity.Success);
             }
             catch (BusinessException exception)
             {
@@ -84,7 +84,7 @@ public sealed class LibrariesPage : UserControl
                 try
                 {
                     LibraryService.Delete(summary.Library.Id);
-                    ShowMessage($"„{summary.Library.Name}“ ist entfernt – ihre Dateien sind unberührt.", InfoSeverity.Success);
+                    ShowMessage(F("„{0}“ ist entfernt – ihre Dateien sind unberührt.", "“{0}” is removed – its files are untouched.", summary.Library.Name), InfoSeverity.Success);
                 }
                 catch (BusinessException exception)
                 {
@@ -169,7 +169,7 @@ public sealed class LibrariesPage : UserControl
         var tile = Ui.IconTile(LibraryForm.IconOf(summary.Library.Kind), 34, 17);
         tile.Margin = new Thickness(0, 0, 12, 0);
         var name = new TextBlock { Text = summary.Library.Name, FontWeight = FontWeight.Medium, TextTrimming = TextTrimming.CharacterEllipsis };
-        var line = new TextBlock { Text = LibraryForm.KindName(summary.Library.Kind) + (summary.IsCurrent ? " · geöffnet" : ""), FontSize = MatTokens.Type.FsXs }.Themed("MatText.Muted");
+        var line = new TextBlock { Text = LibraryForm.KindName(summary.Library.Kind) + (summary.IsCurrent ? T(" · geöffnet", " · open") : ""), FontSize = MatTokens.Type.FsXs }.Themed("MatText.Muted");
         return new DockPanel { Children = { Ui.Docked(tile, Dock.Left), new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { name, line } } } };
     }
 
@@ -177,16 +177,16 @@ public sealed class LibrariesPage : UserControl
     {
         if (!summary.IsCurrent)
         {
-            return DataTable<LibrarySummary>.TextCell("Nicht geöffnet", "Mat.TextMuted");
+            return DataTable<LibrarySummary>.TextCell(T("Nicht geöffnet", "Not open"), "Mat.TextMuted");
         }
 
         var status = LibraryService.Status;
         return status.State switch
         {
-            LibraryState.Ready => new StatePill("Bereit", "check-circle", Tone.Success),
-            LibraryState.Offline => new StatePill("Nicht erreichbar", "alert", Tone.Warning),
-            LibraryState.Scanning => new StatePill("Liest ein …", "refresh", Tone.Accent),
-            _ => new StatePill("Öffnet …", "refresh", Tone.Accent),
+            LibraryState.Ready => new StatePill(T("Bereit", "Ready"), "check-circle", Tone.Success),
+            LibraryState.Offline => new StatePill(T("Nicht erreichbar", "Unreachable"), "alert", Tone.Warning),
+            LibraryState.Scanning => new StatePill(T("Liest ein …", "Scanning …"), "refresh", Tone.Accent),
+            _ => new StatePill(T("Öffnet …", "Opening …"), "refresh", Tone.Accent),
         };
     }
 }

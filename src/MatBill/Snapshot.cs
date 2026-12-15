@@ -181,7 +181,7 @@ internal static class Snapshot
 
             run.Progress.Report(new MatSetupReport($"Installiere MatBill nach {ProgramFolder}", MatSetupStepState.Done));
             run.Progress.Report(new MatSetupReport("Programmdatei kopiert", MatSetupStepState.Done));
-            run.Progress.Report(new MatSetupReport("Startmenü-Eintrag angelegt", MatSetupStepState.Done));
+            run.Progress.Report(new MatSetupReport(T("Startmenü-Eintrag angelegt", "Start menu entry created"), MatSetupStepState.Done));
             run.Progress.Report(new MatSetupReport("Autostart bei der Windows-Anmeldung eingerichtet", MatSetupStepState.Running, 65));
             await hold.Task;
         });
@@ -317,7 +317,7 @@ internal static class Snapshot
 
     private static void RenderToast(string folder, string theme, SnapshotReport report)
     {
-        var toast = MatNotification.Show("Bibliothek nicht erreichbar", "„Büro auf der NAS“ antwortet nicht – MatBill zeigt, was es kennt, und öffnet sie wieder, sobald die NAS da ist.", isWarning: true);
+        var toast = MatNotification.Show(T("Bibliothek nicht erreichbar", "Library not reachable"), T("„Büro auf der NAS“ antwortet nicht – MatBill zeigt, was es kennt, und öffnet sie wieder, sobald die NAS da ist.", "“Büro auf der NAS” does not answer – MatBill shows what it knows and opens it again as soon as the NAS is there."), isWarning: true);
         Settle(toast);
         Save(toast, folder, $"toast-{theme}.png", report);
         toast.Close();
@@ -335,7 +335,7 @@ internal static class Snapshot
             foreach (var running in new[] { false, true })
             {
                 var name = running ? $"tray-icon-{platform}-running.png" : $"tray-icon-{platform}.png";
-                var state = running ? MatState.Custom("Liest „Nordlicht Design“ ein …", "--mat-accent", MatStateMark.Dot) : MatState.Running;
+                var state = running ? MatState.Custom(T("Liest „Nordlicht Design“ ein …", "Reading “Nordlicht Design” …"), "--mat-accent", MatStateMark.Dot) : MatState.Running;
                 using var mark = Tray.TrayIcon.Mark(template);
                 File.WriteAllBytes(Path.Combine(folder, name), MatTrayIcons.Png(mark, state, template));
                 report.Written.Add(name);

@@ -24,30 +24,32 @@ public sealed class DocumentsPage : UserControl
     private readonly ComboBox _state;
     private readonly ComboBox _year;
     private readonly Button _new;
-    private readonly Button _open = Ui.Button("folder-open", "Öffnen");
-    private readonly Button _copy = Ui.Button("copy", "Duplizieren");
-    private readonly Button _pdf = Ui.Button("download", "PDF speichern …");
-    private readonly Button _delete = Ui.Button("trash", "Entwurf löschen", "MatButton.Danger");
+    private readonly Button _open = Ui.Button("folder-open", T("Öffnen", "Open"));
+    private readonly Button _copy = Ui.Button("copy", T("Duplizieren", "Duplicate"));
+    private readonly Button _pdf = Ui.Button("download", T("PDF speichern …", "Save PDF …"));
+    private readonly Button _delete = Ui.Button("trash", T("Entwurf löschen", "Delete draft"), "MatButton.Danger");
     private readonly DocumentFilter[] _filters;
     private IReadOnlyList<int> _years = [];
 
     public DocumentsPage(bool quotes)
     {
         _quotes = quotes;
-        _frame = new PageFrame(quotes ? "Angebote" : "Rechnungen", quotes
-            ? "Angebote an deine Kunden – ausgestellt, angenommen oder abgelehnt, und mit einem Klick zur Rechnung."
-            : "Deine Rechnungen und Stornorechnungen. Ein Entwurf lässt sich ändern; ausgestellt sind Nummer, Datum und PDF fest.");
-        _new = Ui.Button("plus", quotes ? "Neues Angebot" : "Neue Rechnung", "MatButton.Primary");
-        _list = new EntryList<BillDocument>(quotes ? "Angebote suchen" : "Rechnungen suchen", quotes ? "Angebote" : "Rechnungen",
+        _frame = new PageFrame(quotes ? T("Angebote", "Quotes") : T("Rechnungen", "Invoices"), quotes
+            ? T("Angebote an deine Kunden – ausgestellt, angenommen oder abgelehnt, und mit einem Klick zur Rechnung.",
+                "Quotes to your customers – issued, accepted or declined, and turned into an invoice with one click.")
+            : T("Deine Rechnungen und Stornorechnungen. Ein Entwurf lässt sich ändern; ausgestellt sind Nummer, Datum und PDF fest.",
+                "Your invoices and cancellation invoices. A draft can be changed; once issued, its number, date and PDF are fixed."));
+        _new = Ui.Button("plus", quotes ? T("Neues Angebot", "New quote") : T("Neue Rechnung", "New invoice"), "MatButton.Primary");
+        _list = new EntryList<BillDocument>(quotes ? T("Angebote suchen", "Search quotes") : T("Rechnungen suchen", "Search invoices"), quotes ? T("Angebote", "Quotes") : T("Rechnungen", "Invoices"),
             () => DocumentService.List(_quotes, Filter, Year), Matches, document => document.Id);
         _filters = quotes
             ? [DocumentFilter.All, DocumentFilter.Drafts, DocumentFilter.Open, DocumentFilter.Accepted, DocumentFilter.Declined]
             : [DocumentFilter.All, DocumentFilter.Drafts, DocumentFilter.Open, DocumentFilter.Overdue, DocumentFilter.Paid, DocumentFilter.Cancelled];
-        _state = _list.Toolbar.AddChoice("Zustand", quotes
-            ? ["Alle Zustände", "Entwürfe", "Offen", "Angenommen", "Abgelehnt"]
-            : ["Alle Zustände", "Entwürfe", "Offen", "Überfällig", "Bezahlt", "Storniert"], 170);
-        _year = _list.Toolbar.AddChoice("Jahr", ["Alle Jahre"], 130);
-        var sort = _list.Toolbar.AddChoice("Sortierung", ["Neueste zuerst", "Älteste zuerst", "Betrag", "Kunde"], 160);
+        _state = _list.Toolbar.AddChoice(T("Zustand", "Status"), quotes
+            ? [T("Alle Zustände", "All statuses"), T("Entwürfe", "Drafts"), T("Offen", "Open"), T("Angenommen", "Accepted"), T("Abgelehnt", "Declined")]
+            : [T("Alle Zustände", "All statuses"), T("Entwürfe", "Drafts"), T("Offen", "Open"), T("Überfällig", "Overdue"), T("Bezahlt", "Paid"), T("Storniert", "Cancelled")], 170);
+        _year = _list.Toolbar.AddChoice(T("Jahr", "Year"), [T("Alle Jahre", "All years")], 130);
+        var sort = _list.Toolbar.AddChoice(T("Sortierung", "Sort"), [T("Neueste zuerst", "Newest first"), T("Älteste zuerst", "Oldest first"), T("Betrag", "Amount"), T("Kunde", "Customer")], 160);
         _list.Arrange = entries => sort.SelectedIndex switch
         {
             1 => entries.OrderBy(document => document.Date).ThenBy(document => document.Number, StringComparer.Ordinal),
@@ -56,13 +58,13 @@ public sealed class DocumentsPage : UserControl
             _ => entries,
         };
         _list.Table
-            .AddColumn("Nummer", "160", Number)
-            .AddColumn("Kunde", "3*", document => DataTable<BillDocument>.TextCell(document.Recipient.Name.Length > 0 ? document.Recipient.Name : "–"))
-            .AddColumn("Datum", "110", document => DataTable<BillDocument>.TextCell(BillCells.Date(document.Date), "Mat.TextMuted"))
-            .AddColumn(quotes ? "Gültig bis" : "Fällig", "110", document => DataTable<BillDocument>.TextCell(BillCells.Date(quotes ? document.ValidUntil : document.DueDate), "Mat.TextMuted"))
-            .AddColumn("Betrag", "130", document => DataTable<BillDocument>.TextCell(BillCells.Money(document.GrossTotal), isStrong: true), alignRight: true)
-            .AddColumn("Zustand", "170", document => BillCells.Pill(document));
-        _list.Table.EmptyText = quotes ? "Noch kein Angebot – lege eines an." : "Noch keine Rechnung – lege eine an.";
+            .AddColumn(T("Nummer", "Number"), "160", Number)
+            .AddColumn(T("Kunde", "Customer"), "3*", document => DataTable<BillDocument>.TextCell(document.Recipient.Name.Length > 0 ? document.Recipient.Name : "–"))
+            .AddColumn(T("Datum", "Date"), "110", document => DataTable<BillDocument>.TextCell(BillCells.Date(document.Date), "Mat.TextMuted"))
+            .AddColumn(quotes ? T("Gültig bis", "Valid until") : T("Fällig", "Due"), "110", document => DataTable<BillDocument>.TextCell(BillCells.Date(quotes ? document.ValidUntil : document.DueDate), "Mat.TextMuted"))
+            .AddColumn(T("Betrag", "Amount"), "130", document => DataTable<BillDocument>.TextCell(BillCells.Money(document.GrossTotal), isStrong: true), alignRight: true)
+            .AddColumn(T("Zustand", "Status"), "170", document => BillCells.Pill(document));
+        _list.Table.EmptyText = quotes ? T("Noch kein Angebot – lege eines an.", "No quotes yet – create one.") : T("Noch keine Rechnung – lege eine an.", "No invoices yet – create one.");
         _list.Table.ItemActivated += (_, document) => Ui.MainOf(this)?.ShowDocumentForm(document.Id, null, null);
         _list.Table.SelectionChanged += (_, _) => UpdateActions();
         _new.Click += (_, _) => Ui.MainOf(this)?.ShowDocumentForm(null, _quotes ? DocumentType.Quote : DocumentType.Invoice, null);
@@ -91,7 +93,7 @@ public sealed class DocumentsPage : UserControl
         {
             if (_list.Table.SelectedItem is { IsDraft: true } document && await DocumentForm.ConfirmDeleteAsync(this, document))
             {
-                await PageActions.RunAsync(_frame.Message, () => DocumentService.DeleteDraftAsync(document.Id), "Der Entwurf liegt im Papierkorb der Bibliothek.");
+                await PageActions.RunAsync(_frame.Message, () => DocumentService.DeleteDraftAsync(document.Id), T("Der Entwurf liegt im Papierkorb der Bibliothek.", "The draft is in the library’s trash."));
                 Refresh();
             }
         };
@@ -152,7 +154,7 @@ public sealed class DocumentsPage : UserControl
 
         var chosen = Year;
         _years = years;
-        _year.ItemsSource = new[] { "Alle Jahre" }.Concat(years.Select(year => year.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToList();
+        _year.ItemsSource = new[] { T("Alle Jahre", "All years") }.Concat(years.Select(year => year.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToList();
         _year.SelectedIndex = chosen is { } year && years.Contains(year) ? years.ToList().IndexOf(year) + 1 : 0;
     }
 
@@ -175,7 +177,7 @@ public sealed class DocumentsPage : UserControl
     private static Control Number(BillDocument document)
     {
         var number = new TextBlock { Text = BillCells.Title(document), FontWeight = FontWeight.Medium, TextTrimming = TextTrimming.CharacterEllipsis };
-        var kind = new TextBlock { Text = document.Type == DocumentType.Cancellation ? $"Storno zu {document.CancelsNumber}" : document.Title, FontSize = MatTokens.Type.FsXs, TextTrimming = TextTrimming.CharacterEllipsis }.Themed("MatText.Muted");
+        var kind = new TextBlock { Text = document.Type == DocumentType.Cancellation ? F("Storno zu {0}", "Cancels {0}", document.CancelsNumber) : document.Title, FontSize = MatTokens.Type.FsXs, TextTrimming = TextTrimming.CharacterEllipsis }.Themed("MatText.Muted");
         return new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { number, kind } };
     }
 }

@@ -150,17 +150,17 @@ public sealed record Company
             var missing = new List<string>();
             if (Name.Trim().Length == 0)
             {
-                missing.Add("Name der Firma");
+                missing.Add(T("Name der Firma", "Company name"));
             }
 
             if (Street.Trim().Length == 0 || City.Trim().Length == 0)
             {
-                missing.Add("Anschrift");
+                missing.Add(T("Anschrift", "Address"));
             }
 
             if (TaxNumber.Trim().Length == 0 && VatId.Trim().Length == 0 && !SmallBusiness)
             {
-                missing.Add("Steuernummer oder USt-IdNr.");
+                missing.Add(T("Steuernummer oder USt-IdNr.", "Tax number or VAT ID"));
             }
 
             return missing;

@@ -58,7 +58,7 @@ public static class LibraryService
     private static readonly Lock Gate = new();
     private static readonly SemaphoreSlim ScanGate = new(1, 1);
     private static LibrarySession? _session;
-    private static LibraryStatus _status = new(LibraryState.None, "Keine Bibliothek geöffnet");
+    private static LibraryStatus _status = new(LibraryState.None, T("Keine Bibliothek geöffnet", "No library open"));
 
     /// <summary>Another library was opened or the open one was closed (any thread).</summary>
     public static event EventHandler? CurrentChanged;
@@ -117,31 +117,31 @@ public static class LibraryService
     {
         AccessPolicy.EnsureConfigurationEditable();
         AccessPolicy.EnsureLibraryKindAllowed(input.Kind);
-        var existing = input.Id is { } id ? Find(id) ?? throw new BusinessException("Diese Bibliothek gibt es nicht mehr.") : null;
+        var existing = input.Id is { } id ? Find(id) ?? throw new BusinessException(T("Diese Bibliothek gibt es nicht mehr.", "This library no longer exists.")) : null;
         var name = input.Name.Trim();
         if (name.Length == 0)
         {
-            throw new BusinessException("Gib der Bibliothek einen Namen.", nameof(LibraryInput.Name));
+            throw new BusinessException(T("Gib der Bibliothek einen Namen.", "Give the library a name."), nameof(LibraryInput.Name));
         }
 
         if (name.Length > 80)
         {
-            throw new BusinessException("Der Name ist zu lang (höchstens 80 Zeichen).", nameof(LibraryInput.Name));
+            throw new BusinessException(T("Der Name ist zu lang (höchstens 80 Zeichen).", "The name is too long (at most 80 characters)."), nameof(LibraryInput.Name));
         }
 
         if (List().Any(library => library.Id != existing?.Id && library.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase)))
         {
-            throw new BusinessException($"Eine Bibliothek „{name}“ gibt es schon.", nameof(LibraryInput.Name));
+            throw new BusinessException(F("Eine Bibliothek „{0}“ gibt es schon.", "A library “{0}” already exists.", name), nameof(LibraryInput.Name));
         }
 
         if (!Enum.IsDefined(input.Kind))
         {
-            throw new BusinessException("Diese Art von Bibliothek gibt es nicht.", nameof(LibraryInput.Kind));
+            throw new BusinessException(T("Diese Art von Bibliothek gibt es nicht.", "This kind of library doesn’t exist."), nameof(LibraryInput.Kind));
         }
 
         if (existing is not null && existing.Kind != input.Kind)
         {
-            throw new BusinessException("Die Art einer Bibliothek lässt sich nicht ändern. Lege eine neue an.", nameof(LibraryInput.Kind));
+            throw new BusinessException(T("Die Art einer Bibliothek lässt sich nicht ändern. Lege eine neue an.", "The kind of a library can’t be changed. Create a new one."), nameof(LibraryInput.Kind));
         }
 
         var folder = input.FolderPath.Trim();
@@ -153,12 +153,12 @@ public static class LibraryService
             case LibraryKind.Folder:
                 if (!Path.IsPathFullyQualified(folder))
                 {
-                    throw new BusinessException("Wähle einen Ordner (ein vollständiger Pfad, z. B. D:\\Büro oder \\\\nas\\buero).", nameof(LibraryInput.FolderPath));
+                    throw new BusinessException(T("Wähle einen Ordner (ein vollständiger Pfad, z. B. D:\\Büro oder \\\\nas\\buero).", "Choose a folder (a full path, e.g. D:\\Office or \\\\nas\\office)."), nameof(LibraryInput.FolderPath));
                 }
 
                 if (!Directory.Exists(folder))
                 {
-                    throw new BusinessException($"Den Ordner „{folder}“ gibt es nicht oder er ist nicht erreichbar.", nameof(LibraryInput.FolderPath));
+                    throw new BusinessException(F("Den Ordner „{0}“ gibt es nicht oder er ist nicht erreichbar.", "The folder “{0}” doesn’t exist or can’t be reached.", folder), nameof(LibraryInput.FolderPath));
                 }
 
                 break;
@@ -166,25 +166,25 @@ public static class LibraryService
                 AccessPolicy.EnsureCloudAllowed();
                 if (!CloudSyncService.IsConnected)
                 {
-                    throw new BusinessException("Verbinde MatBill zuerst mit der MatCloud (Einstellungen › MatCloud).", nameof(LibraryInput.Kind));
+                    throw new BusinessException(T("Verbinde MatBill zuerst mit der MatCloud (Einstellungen › MatCloud).", "Connect MatBill to MatCloud first (Settings › MatCloud)."), nameof(LibraryInput.Kind));
                 }
 
                 folder = folder.Length == 0 ? existing?.FolderPath ?? DefaultCloudFolder(name) : folder;
                 if (existing is not null && !string.Equals(Path.GetFullPath(folder), Path.GetFullPath(existing.FolderPath), StringComparison.OrdinalIgnoreCase))
                 {
                     // the cloud knows which files this computer sent from that folder: another folder would look like everything deleted
-                    throw new BusinessException("Der Ordner einer Cloud-Bibliothek lässt sich nicht ändern. Entferne die Bibliothek auf diesem Computer und lege sie mit dem neuen Ordner wieder an.", nameof(LibraryInput.FolderPath));
+                    throw new BusinessException(T("Der Ordner einer Cloud-Bibliothek lässt sich nicht ändern. Entferne die Bibliothek auf diesem Computer und lege sie mit dem neuen Ordner wieder an.", "The folder of a cloud library can’t be changed. Remove the library on this computer and add it again with the new folder."), nameof(LibraryInput.FolderPath));
                 }
                 if (!Path.IsPathFullyQualified(folder))
                 {
-                    throw new BusinessException("Wähle einen Ordner auf diesem Computer für die Kopie der Bibliothek.", nameof(LibraryInput.FolderPath));
+                    throw new BusinessException(T("Wähle einen Ordner auf diesem Computer für die Kopie der Bibliothek.", "Choose a folder on this computer for the copy of the library."), nameof(LibraryInput.FolderPath));
                 }
 
                 break;
             case LibraryKind.NetworkShare:
                 if (NetworkShares.Parse(share) is null)
                 {
-                    throw new BusinessException("Gib die Freigabe als \\\\server\\freigabe\\ordner oder smb://server/freigabe/ordner an.", nameof(LibraryInput.ShareAddress));
+                    throw new BusinessException(T("Gib die Freigabe als \\\\server\\freigabe\\ordner oder smb://server/freigabe/ordner an.", "Enter the share as \\\\server\\share\\folder or smb://server/share/folder."), nameof(LibraryInput.ShareAddress));
                 }
 
                 secret = input.Password;
@@ -192,7 +192,7 @@ public static class LibraryService
             case LibraryKind.MatBill:
                 if (!Uri.TryCreate(server, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
                 {
-                    throw new BusinessException("Gib die Adresse von MatBill an (https://…).", nameof(LibraryInput.ServerUrl));
+                    throw new BusinessException(T("Gib die Adresse von MatBill an (https://…).", "Enter the address of MatBill (https://…)."), nameof(LibraryInput.ServerUrl));
                 }
 
                 if (existing is null && string.IsNullOrWhiteSpace(input.ApiKey))
@@ -202,7 +202,7 @@ public static class LibraryService
 
                 if (input.ApiKey is { Length: > 0 } key && !key.Trim().StartsWith("mbk_", StringComparison.Ordinal))
                 {
-                    throw new BusinessException("Ein Schlüssel von MatBill beginnt mit „mbk_“.", nameof(LibraryInput.ApiKey));
+                    throw new BusinessException(T("Ein Schlüssel von MatBill beginnt mit „mbk_“.", "A MatBill key starts with “mbk_”."), nameof(LibraryInput.ApiKey));
                 }
 
                 secret = input.ApiKey?.Trim();
@@ -236,7 +236,7 @@ public static class LibraryService
     public static void Delete(Guid id)
     {
         AccessPolicy.EnsureConfigurationEditable();
-        var library = Find(id) ?? throw new BusinessException("Diese Bibliothek gibt es nicht mehr.");
+        var library = Find(id) ?? throw new BusinessException(T("Diese Bibliothek gibt es nicht mehr.", "This library no longer exists."));
         if (_session?.Library.Id == id)
         {
             Close();
@@ -256,7 +256,7 @@ public static class LibraryService
 
     // ---- MatBill ---------------------------------------------------------------------------------------------------
 
-    private const string SignInFirst = "Melde diesen Computer bei MatBill an: „Im Browser anmelden“.";
+    private static string SignInFirst => T("Melde diesen Computer bei MatBill an: „Im Browser anmelden“.", "Sign this computer in to MatBill: “Sign in in the browser”.");
 
     /// <summary>
     /// Starts the sign-in of this computer in MatBill: MatBill answers a code; the person opens <see cref="MatBillDeviceStart.VerificationUrl"/> in the browser
@@ -301,7 +301,7 @@ public static class LibraryService
             }
         }
 
-        throw new BusinessException("Die Anmeldung ist abgelaufen. Bitte noch einmal.", nameof(LibraryInput.ApiKey));
+        throw new BusinessException(T("Die Anmeldung ist abgelaufen. Bitte noch einmal.", "The sign-in has expired. Please try again."), nameof(LibraryInput.ApiKey));
     }
 
     /// <summary>Tests ask without the pause of MatBill's interval.</summary>
@@ -374,7 +374,7 @@ public static class LibraryService
         var url = serverUrl.Trim().TrimEnd('/');
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
         {
-            throw new BusinessException("Gib die Adresse von MatBill an (https://…).", nameof(LibraryInput.ServerUrl));
+            throw new BusinessException(T("Gib die Adresse von MatBill an (https://…).", "Enter the address of MatBill (https://…)."), nameof(LibraryInput.ServerUrl));
         }
 
         return url;
@@ -412,7 +412,7 @@ public static class LibraryService
         }
 
         SettingsService.Remember(settings => settings with { CurrentLibraryId = library.Id });
-        SetStatus(new LibraryStatus(LibraryState.Opening, $"„{library.Name}“ wird geöffnet …"));
+        SetStatus(new LibraryStatus(LibraryState.Opening, F("„{0}“ wird geöffnet …", "Opening “{0}” …", library.Name)));
         CurrentChanged?.Invoke(null, EventArgs.Empty);
 
         try
@@ -450,7 +450,7 @@ public static class LibraryService
 
         session.Index.Save();
         session.Dispose();
-        SetStatus(new LibraryStatus(LibraryState.None, "Keine Bibliothek geöffnet"));
+        SetStatus(new LibraryStatus(LibraryState.None, T("Keine Bibliothek geöffnet", "No library open")));
         CurrentChanged?.Invoke(null, EventArgs.Empty);
     }
 
@@ -472,10 +472,10 @@ public static class LibraryService
             }
 
             var progress = new Progress<WorkProgress>(step => SetStatus(new LibraryStatus(LibraryState.Scanning,
-                step.Total > 0 ? $"{Format.Count(step.Done)} von {Format.Count(step.Total)} Dateien gelesen" : "Bibliothek wird geprüft …", step)));
+                step.Total > 0 ? F("{0} von {1} Dateien gelesen", "{0} of {1} files read", Format.Count(step.Done), Format.Count(step.Total)) : T("Bibliothek wird geprüft …", "Checking the library …"), step)));
             if (session.Index.Count == 0)
             {
-                SetStatus(new LibraryStatus(LibraryState.Scanning, "Bibliothek wird gelesen …"));
+                SetStatus(new LibraryStatus(LibraryState.Scanning, T("Bibliothek wird gelesen …", "Reading the library …")));
             }
 
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, session.Stopping);
@@ -610,7 +610,7 @@ public static class LibraryService
 
     // ---- For the other services and the cloud ----------------------------------------------------------------------
 
-    internal static LibrarySession RequireSession() => _session ?? throw new BusinessException("Es ist keine Bibliothek geöffnet.");
+    internal static LibrarySession RequireSession() => _session ?? throw new BusinessException(T("Es ist keine Bibliothek geöffnet.", "No library is open."));
 
     internal static LibrarySession? Session => _session;
 
@@ -671,7 +671,7 @@ public static class LibraryService
     private static string Ready(LibrarySession session)
     {
         var count = session.Index.All<BillDocument>().Count;
-        return count == 1 ? "1 Dokument" : $"{Format.Count(count)} Dokumente";
+        return count == 1 ? T("1 Dokument", "1 document") : F("{0} Dokumente", "{0} documents", Format.Count(count));
     }
 
     private static void ForgetIndex(Guid id)

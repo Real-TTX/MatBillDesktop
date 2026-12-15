@@ -47,7 +47,7 @@ internal static class MatBillSetup
                                                   or System.Runtime.InteropServices.COMException or System.Security.SecurityException)
             {
                 Log.Error(isUninstall ? "Uninstall failed" : "Setup failed", exception);
-                throw new InvalidOperationException($"{exception.Message}\n\nDetails stehen im Protokoll ({AppPaths.LogDirectory}).", exception);
+                throw new InvalidOperationException(F("{0}\n\nDetails stehen im Protokoll ({1}).", "{0}\n\nThe details are in the log ({1}).", exception.Message, AppPaths.LogDirectory), exception);
             }
         });
 
@@ -76,35 +76,38 @@ internal static class MatBillSetup
         {
             MatSetupMode.Uninstall =>
             [
-                MatSetupStep.Uninstall("Programm, Startmenü-Eintrag, Desktop-Verknüpfung und Autostart werden entfernt. Deine Rechnungen bleiben, wo sie sind; Bibliotheken in der MatCloud bleiben in der Cloud."),
+                MatSetupStep.Uninstall(T("Programm, Startmenü-Eintrag, Desktop-Verknüpfung und Autostart werden entfernt. Deine Rechnungen bleiben, wo sie sind; Bibliotheken in der MatCloud bleiben in der Cloud.",
+                    "The program, the Start menu entry, the desktop shortcut and autostart are removed. Your invoices stay where they are; libraries in MatCloud stay in the cloud.")),
             ],
             MatSetupMode.Update =>
             [
-                MatSetupStep.Welcome(string.Empty, Note("Ein laufendes MatBill wird beendet und danach wieder gestartet. Bibliotheken und Einstellungen bleiben erhalten.")),
+                MatSetupStep.Welcome(string.Empty, Note(T("Ein laufendes MatBill wird beendet und danach wieder gestartet. Bibliotheken und Einstellungen bleiben erhalten.", "A running MatBill is closed and started again afterwards. Libraries and settings are kept."))),
             ],
             _ =>
             [
                 // SETUP-03: for the user, without administrator rights, and where to. The folder on a line of its own: wrapped
                 // inside a sentence the path breaks after "C:".
                 MatSetupStep.Welcome(
-                    "MatBill schreibt Rechnungen und Angebote und verwaltet deine Ausgaben – auf diesem Computer, in der MatCloud, auf der NAS (mehrere Computer sehen dieselbe Ablage) oder auf deinem MatBill-Server. Alles liegt als lesbare Dateien: JSON, PDF, Belege.",
-                    Note($"Wird für dein Benutzerkonto installiert – ohne Administratorrechte – nach\n{programFolder}")),
+                    T("MatBill schreibt Rechnungen und Angebote und verwaltet deine Ausgaben – auf diesem Computer, in der MatCloud, auf der NAS (mehrere Computer sehen dieselbe Ablage) oder auf deinem MatBill-Server. Alles liegt als lesbare Dateien: JSON, PDF, Belege.",
+                        "MatBill writes invoices and quotes and manages your expenses – on this computer, in MatCloud, on the NAS (several computers see the same files) or on your MatBill server. Everything is kept as readable files: JSON, PDF, receipts."),
+                    Note(F("Wird für dein Benutzerkonto installiert – ohne Administratorrechte – nach\n{0}", "Installed for your user account – without administrator rights – to\n{0}", programFolder))),
                 MatSetupStep.WithOptions(null, [.. Options()]),
             ],
         };
 
         var finish = isUninstall
             ? MatSetupStep.Finish(UninstalledText(deleteData: false), offersStart: false)
-            : MatSetupStep.Finish($"{AppInfo.DisplayName} {AppInfo.Version} ist installiert. Öffne es über das Startmenü oder das Symbol im Infobereich.");
+            : MatSetupStep.Finish(F("{0} {1} ist installiert. Öffne es über das Startmenü oder das Symbol im Infobereich.", "{0} {1} is installed. Open it from the Start menu or the icon in the notification area.", AppInfo.DisplayName, AppInfo.Version));
         var version = isUninstall ? installedVersion ?? AppInfo.Version : AppInfo.Version;
         var window = new MatSetupWindow(new MatSetup(AppInfo.DisplayName, version, AppInfo.Channel, mode, steps, work)
         {
             Logo = Ui.Logo,
             WordMark = WordMark(),
-            InstalledVersion = installedVersion ?? "eine ältere Version",
+            InstalledVersion = installedVersion ?? T("eine ältere Version", "an older version"),
             Finish = finish,
-            DeleteDataText = "Auch meine Bibliotheken und Einstellungen löschen",
-            DeleteDataDescription = "Die Liste der Bibliotheken, Passwörter, API-Schlüssel, der Index und die Einstellungen auf diesem Computer. Ohne Haken bleiben sie für eine spätere Installation erhalten. Deine Rechnungen werden nie gelöscht.",
+            DeleteDataText = T("Auch meine Bibliotheken und Einstellungen löschen", "Also delete my libraries and settings"),
+            DeleteDataDescription = T("Die Liste der Bibliotheken, Passwörter, API-Schlüssel, der Index und die Einstellungen auf diesem Computer. Ohne Haken bleiben sie für eine spätere Installation erhalten. Deine Rechnungen werden nie gelöscht.",
+                "The list of libraries, passwords, API keys, the index and the settings on this computer. Without the check mark they are kept for a later installation. Your invoices are never deleted."),
         });
         return window;
     }
@@ -118,7 +121,7 @@ internal static class MatBillSetup
         var config = InstallerOptions.Config;
         if (config.Autostart is { } autostart)
         {
-            yield return MatSetupOption.Autostart("Hält die Bibliothek aktuell – mit „Anwendung ins Tray minimieren“ ohne Fenster im Infobereich") with { IsOn = autostart.Default };
+            yield return MatSetupOption.Autostart(T("Hält die Bibliothek aktuell – mit „Anwendung ins Tray minimieren“ ohne Fenster im Infobereich", "Keeps the library up to date – with “Minimize to tray” without a window in the notification area")) with { IsOn = autostart.Default };
         }
 
         if (config.MinimizeToTray is { } tray)
@@ -128,12 +131,12 @@ internal static class MatBillSetup
 
         if (config.DesktopShortcut is { } shortcut)
         {
-            yield return MatSetupOption.DesktopShortcut("Ein Startmenü-Eintrag wird immer angelegt") with { IsOn = shortcut.Default };
+            yield return MatSetupOption.DesktopShortcut(T("Ein Startmenü-Eintrag wird immer angelegt", "A Start menu entry is always created")) with { IsOn = shortcut.Default };
         }
 
         if (config.AutomaticUpdates is { } updates)
         {
-            yield return MatSetupOption.AutomaticUpdates("Neue Versionen ohne Rückfrage, MatBill startet danach neu") with { IsOn = updates.Default };
+            yield return MatSetupOption.AutomaticUpdates(T("Neue Versionen ohne Rückfrage, MatBill startet danach neu", "New versions without asking, then MatBill restarts")) with { IsOn = updates.Default };
         }
 
         // MatBill opens no files: installer.json offers no file types, so there is no switch for them.
@@ -165,5 +168,6 @@ internal static class MatBillSetup
     }
 
     private static string UninstalledText(bool deleteData) =>
-        deleteData ? "Programm und Bibliotheken wurden entfernt. Deine Rechnungen sind unberührt." : "Das Programm wurde entfernt. Deine Bibliotheken bleiben erhalten.";
+        deleteData ? T("Programm und Bibliotheken wurden entfernt. Deine Rechnungen sind unberührt.", "The program and the libraries have been removed. Your invoices are untouched.")
+            : T("Das Programm wurde entfernt. Deine Bibliotheken bleiben erhalten.", "The program has been removed. Your libraries are kept.");
 }

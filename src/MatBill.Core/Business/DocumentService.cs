@@ -115,7 +115,7 @@ public static class DocumentService
         session.EnsureWritable();
         if (!draft.IsDraft || (draft.Revision > 0 && Find(draft.Id) is { IsDraft: false }))
         {
-            throw new BusinessException("Ein ausgestelltes Dokument lässt sich nicht mehr ändern. Storniere die Rechnung und schreibe sie neu.");
+            throw new BusinessException(T("Ein ausgestelltes Dokument lässt sich nicht mehr ändern. Storniere die Rechnung und schreibe sie neu.", "An issued document can no longer be changed. Cancel the invoice and write it again."));
         }
 
         var cleaned = Cleaned(draft, session.Index.Company);
@@ -130,32 +130,32 @@ public static class DocumentService
         var problems = new List<string>();
         if (company.Missing.Count > 0)
         {
-            problems.Add($"In den Firmendaten fehlt: {string.Join(", ", company.Missing)}.");
+            problems.Add(F("In den Firmendaten fehlt: {0}.", "Missing in the company details: {0}.", string.Join(", ", company.Missing)));
         }
 
         if (draft.Recipient.Name.Trim().Length == 0)
         {
-            problems.Add("Wähle einen Kunden oder gib den Empfänger an.");
+            problems.Add(T("Wähle einen Kunden oder gib den Empfänger an.", "Choose a customer or enter the recipient."));
         }
         else if (draft.Recipient.City.Trim().Length == 0)
         {
-            problems.Add("Die Anschrift des Empfängers ist unvollständig (Ort fehlt).");
+            problems.Add(T("Die Anschrift des Empfängers ist unvollständig (Ort fehlt).", "The recipient’s address is incomplete (city missing)."));
         }
 
         var lines = draft.Lines.Where(line => line.Name.Trim().Length > 0).ToList();
         if (lines.Count == 0)
         {
-            problems.Add("Das Dokument braucht mindestens eine Position mit einer Bezeichnung.");
+            problems.Add(T("Das Dokument braucht mindestens eine Position mit einer Bezeichnung.", "The document needs at least one line item with a description."));
         }
 
         if (draft.Lines.Any(line => line.Name.Trim().Length == 0 && (line.UnitPrice != 0 || line.Description.Trim().Length > 0)))
         {
-            problems.Add("Eine Position hat keine Bezeichnung.");
+            problems.Add(T("Eine Position hat keine Bezeichnung.", "A line item has no description."));
         }
 
         if (draft.Title.Trim().Length == 0)
         {
-            problems.Add("Das Dokument braucht einen Titel.");
+            problems.Add(T("Das Dokument braucht einen Titel.", "The document needs a title."));
         }
 
         return problems;
@@ -169,10 +169,10 @@ public static class DocumentService
     {
         var session = LibraryService.RequireSession();
         session.EnsureWritable();
-        var draft = Find(id) ?? throw new BusinessException("Diesen Entwurf gibt es nicht mehr.");
+        var draft = Find(id) ?? throw new BusinessException(T("Diesen Entwurf gibt es nicht mehr.", "This draft no longer exists."));
         if (!draft.IsDraft)
         {
-            throw new BusinessException($"„{draft.Number}“ ist schon ausgestellt.");
+            throw new BusinessException(F("„{0}“ ist schon ausgestellt.", "“{0}” is already issued.", draft.Number));
         }
 
         var company = session.Index.Company;
@@ -206,15 +206,15 @@ public static class DocumentService
     {
         var session = LibraryService.RequireSession();
         session.EnsureWritable();
-        var invoice = Find(id) ?? throw new BusinessException("Diese Rechnung gibt es nicht mehr.");
+        var invoice = Find(id) ?? throw new BusinessException(T("Diese Rechnung gibt es nicht mehr.", "This invoice no longer exists."));
         if (invoice.Type != DocumentType.Invoice || invoice.Status is not (DocumentStatus.Open or DocumentStatus.Paid))
         {
-            throw new BusinessException(invoice.Type == DocumentType.Cancellation ? "Eine Stornorechnung lässt sich nicht stornieren." : "Nur eine ausgestellte Rechnung lässt sich stornieren.");
+            throw new BusinessException(invoice.Type == DocumentType.Cancellation ? T("Eine Stornorechnung lässt sich nicht stornieren.", "A cancellation invoice can’t be canceled.") : T("Nur eine ausgestellte Rechnung lässt sich stornieren.", "Only an issued invoice can be canceled."));
         }
 
         if (invoice.Payments.Count > 0)
         {
-            throw new BusinessException("Die Rechnung hat Zahlungen. Nimm sie zuerst zurück (das Geld zahlst du außerhalb zurück).");
+            throw new BusinessException(T("Die Rechnung hat Zahlungen. Nimm sie zuerst zurück (das Geld zahlst du außerhalb zurück).", "The invoice has payments. Take them back first (you pay the money back outside MatBill)."));
         }
 
         var company = session.Index.Company;
@@ -251,26 +251,26 @@ public static class DocumentService
     {
         var session = LibraryService.RequireSession();
         session.EnsureWritable();
-        var invoice = Find(id) ?? throw new BusinessException("Diese Rechnung gibt es nicht mehr.");
+        var invoice = Find(id) ?? throw new BusinessException(T("Diese Rechnung gibt es nicht mehr.", "This invoice no longer exists."));
         if (invoice.Type != DocumentType.Invoice || invoice.Status != DocumentStatus.Open)
         {
-            throw new BusinessException("Zahlungen gibt es nur für offene Rechnungen.");
+            throw new BusinessException(T("Zahlungen gibt es nur für offene Rechnungen.", "Only open invoices can have payments."));
         }
 
         if (amount <= 0)
         {
-            throw new BusinessException("Der Betrag muss größer als 0 sein.", nameof(Payment.Amount));
+            throw new BusinessException(T("Der Betrag muss größer als 0 sein.", "The amount must be greater than 0."), nameof(Payment.Amount));
         }
 
         amount = InvoiceMath.Round(amount);
         if (amount > invoice.OpenAmount)
         {
-            throw new BusinessException($"Offen sind nur noch {DocumentFormat.Money(invoice.OpenAmount)}.", nameof(Payment.Amount));
+            throw new BusinessException(F("Offen sind nur noch {0}.", "Only {0} is still outstanding.", DocumentFormat.Money(invoice.OpenAmount)), nameof(Payment.Amount));
         }
 
         if (date > AppClock.Today.AddDays(1))
         {
-            throw new BusinessException("Eine Zahlung liegt nicht in der Zukunft.", nameof(Payment.Date));
+            throw new BusinessException(T("Eine Zahlung liegt nicht in der Zukunft.", "A payment can’t be in the future."), nameof(Payment.Date));
         }
 
         var payment = new Payment { Date = date, Amount = amount, Method = method.Trim().Length == 0 ? "Überweisung" : method.Trim(), Note = note.Trim() };
@@ -288,11 +288,11 @@ public static class DocumentService
     {
         var session = LibraryService.RequireSession();
         session.EnsureWritable();
-        var invoice = Find(id) ?? throw new BusinessException("Diese Rechnung gibt es nicht mehr.");
-        var payment = invoice.Payments.FirstOrDefault(item => item.Id == paymentId) ?? throw new BusinessException("Diese Zahlung gibt es nicht mehr.");
+        var invoice = Find(id) ?? throw new BusinessException(T("Diese Rechnung gibt es nicht mehr.", "This invoice no longer exists."));
+        var payment = invoice.Payments.FirstOrDefault(item => item.Id == paymentId) ?? throw new BusinessException(T("Diese Zahlung gibt es nicht mehr.", "This payment no longer exists."));
         if (invoice.Status is not (DocumentStatus.Open or DocumentStatus.Paid))
         {
-            throw new BusinessException("Diese Rechnung ist storniert.");
+            throw new BusinessException(T("Diese Rechnung ist storniert.", "This invoice is canceled."));
         }
 
         var changed = invoice with { Payments = [.. invoice.Payments.Where(item => item.Id != paymentId)], Status = DocumentStatus.Open, PaidDate = null };
@@ -307,15 +307,15 @@ public static class DocumentService
     {
         var session = LibraryService.RequireSession();
         session.EnsureWritable();
-        var quote = Find(id) ?? throw new BusinessException("Dieses Angebot gibt es nicht mehr.");
+        var quote = Find(id) ?? throw new BusinessException(T("Dieses Angebot gibt es nicht mehr.", "This quote no longer exists."));
         if (!quote.IsQuote || quote.IsDraft || quote.Status == DocumentStatus.Invoiced)
         {
-            throw new BusinessException(quote.Status == DocumentStatus.Invoiced ? "Aus dem Angebot wurde schon eine Rechnung." : "Stelle das Angebot zuerst aus.");
+            throw new BusinessException(quote.Status == DocumentStatus.Invoiced ? T("Aus dem Angebot wurde schon eine Rechnung.", "The quote has already become an invoice.") : T("Stelle das Angebot zuerst aus.", "Issue the quote first."));
         }
 
         if (status is not (DocumentStatus.Open or DocumentStatus.Accepted or DocumentStatus.Declined))
         {
-            throw new BusinessException("Ein Angebot ist offen, angenommen oder abgelehnt.");
+            throw new BusinessException(T("Ein Angebot ist offen, angenommen oder abgelehnt.", "A quote is open, accepted or declined."));
         }
 
         var text = status switch { DocumentStatus.Accepted => "Angenommen", DocumentStatus.Declined => "Abgelehnt", _ => "Wieder offen" };
@@ -329,15 +329,15 @@ public static class DocumentService
     {
         var session = LibraryService.RequireSession();
         session.EnsureWritable();
-        var quote = Find(id) ?? throw new BusinessException("Dieses Angebot gibt es nicht mehr.");
+        var quote = Find(id) ?? throw new BusinessException(T("Dieses Angebot gibt es nicht mehr.", "This quote no longer exists."));
         if (!quote.IsQuote || quote.IsDraft)
         {
-            throw new BusinessException("Stelle das Angebot zuerst aus.");
+            throw new BusinessException(T("Stelle das Angebot zuerst aus.", "Issue the quote first."));
         }
 
         if (quote.Status == DocumentStatus.Invoiced)
         {
-            throw new BusinessException("Aus diesem Angebot wurde schon eine Rechnung.");
+            throw new BusinessException(T("Aus diesem Angebot wurde schon eine Rechnung.", "This quote has already become an invoice."));
         }
 
         var company = session.Index.Company;
@@ -359,10 +359,10 @@ public static class DocumentService
     {
         var session = LibraryService.RequireSession();
         session.EnsureWritable();
-        var document = Find(id) ?? throw new BusinessException("Dieses Dokument gibt es nicht mehr.");
+        var document = Find(id) ?? throw new BusinessException(T("Dieses Dokument gibt es nicht mehr.", "This document no longer exists."));
         if (document.IsDraft)
         {
-            throw new BusinessException("Stelle das Dokument zuerst aus.");
+            throw new BusinessException(T("Stelle das Dokument zuerst aus.", "Issue the document first."));
         }
 
         var saved = await session.ChangeOneByOneAsync(() => session.Source.ApplyAsync(session.Index, document with { SentAt = AppClock.Now }, new DocumentAction.MarkSent("Als versendet vermerkt"), session.Stopping));
@@ -376,10 +376,10 @@ public static class DocumentService
         var session = LibraryService.RequireSession();
         session.EnsureWritable();
         AccessPolicy.EnsureDeleteAllowed();
-        var draft = Find(id) ?? throw new BusinessException("Diesen Entwurf gibt es nicht mehr.");
+        var draft = Find(id) ?? throw new BusinessException(T("Diesen Entwurf gibt es nicht mehr.", "This draft no longer exists."));
         if (!draft.IsDraft)
         {
-            throw new BusinessException("Ein ausgestelltes Dokument wird nie gelöscht – storniere die Rechnung.");
+            throw new BusinessException(T("Ein ausgestelltes Dokument wird nie gelöscht – storniere die Rechnung.", "An issued document is never deleted – cancel the invoice."));
         }
 
         await session.ChangeOneByOneAsync(async () =>
@@ -433,27 +433,27 @@ public static class DocumentService
     {
         if (draft.Title.Trim().Length > 120)
         {
-            throw new BusinessException("Der Titel ist zu lang (höchstens 120 Zeichen).", nameof(BillDocument.Title));
+            throw new BusinessException(T("Der Titel ist zu lang (höchstens 120 Zeichen).", "The title is too long (at most 120 characters)."), nameof(BillDocument.Title));
         }
 
         if (draft.PaymentTermDays is < 0 or > 365)
         {
-            throw new BusinessException("Das Zahlungsziel liegt zwischen 0 und 365 Tagen.", nameof(BillDocument.PaymentTermDays));
+            throw new BusinessException(T("Das Zahlungsziel liegt zwischen 0 und 365 Tagen.", "Payment terms are between 0 and 365 days."), nameof(BillDocument.PaymentTermDays));
         }
 
         if (draft.ServiceFrom is { } from && draft.ServiceTo is { } to && to < from)
         {
-            throw new BusinessException("Der Leistungszeitraum endet vor seinem Beginn.", nameof(BillDocument.ServiceTo));
+            throw new BusinessException(T("Der Leistungszeitraum endet vor seinem Beginn.", "The service period ends before it starts."), nameof(BillDocument.ServiceTo));
         }
 
         if (draft.Lines.Count > 500)
         {
-            throw new BusinessException("Ein Dokument hat höchstens 500 Positionen.");
+            throw new BusinessException(T("Ein Dokument hat höchstens 500 Positionen.", "A document has at most 500 line items."));
         }
 
         if (draft.Lines.Any(line => line.TaxRate is < 0 or > 100))
         {
-            throw new BusinessException("Ein Steuersatz liegt zwischen 0 und 100 %.");
+            throw new BusinessException(T("Ein Steuersatz liegt zwischen 0 und 100 %.", "A tax rate is between 0 and 100%."));
         }
 
         var customer = draft.CustomerId is { } id ? CustomerService.Find(id) : null;

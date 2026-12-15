@@ -19,20 +19,21 @@ namespace MatBill.Pages;
 /// </summary>
 public sealed class ExportPage : UserControl
 {
-    private readonly PageFrame _frame = new("Export", "Ein Jahr für die Steuerberatung: Listen als CSV (Excel) und alle Rechnungs-PDFs und Belege in einer ZIP-Datei.");
+    private readonly PageFrame _frame = new(T("Export", "Export"), T("Ein Jahr für die Steuerberatung: Listen als CSV (Excel) und alle Rechnungs-PDFs und Belege in einer ZIP-Datei.",
+        "One year for your tax advisor: lists as CSV (Excel) and all invoice PDFs and receipts in one ZIP file."));
     private readonly ComboBox _year = new() { MinWidth = 140 };
-    private readonly StatTile _revenue = new("chart-column", "Umsatz netto", isCompact: true);
-    private readonly StatTile _expenses = new("currency", "Ausgaben", Tone.Muted, isCompact: true);
-    private readonly StatTile _result = new("sum", "Ergebnis", Tone.Success, isCompact: true);
+    private readonly StatTile _revenue = new("chart-column", T("Umsatz netto", "Net revenue"), isCompact: true);
+    private readonly StatTile _expenses = new("currency", T("Ausgaben", "Expenses"), Tone.Muted, isCompact: true);
+    private readonly StatTile _result = new("sum", T("Ergebnis", "Result"), Tone.Success, isCompact: true);
     private readonly TextBlock _contents = new() { TextWrapping = TextWrapping.Wrap };
-    private readonly Button _export = Ui.Button("export", "Jahr exportieren …", "MatButton.Primary");
-    private readonly Button _invoicesCsv = Ui.Button("table", "Nur Rechnungen (CSV) …");
-    private readonly Button _expensesCsv = Ui.Button("table", "Nur Ausgaben (CSV) …");
+    private readonly Button _export = Ui.Button("export", T("Jahr exportieren …", "Export year …"), "MatButton.Primary");
+    private readonly Button _invoicesCsv = Ui.Button("table", T("Nur Rechnungen (CSV) …", "Invoices only (CSV) …"));
+    private readonly Button _expensesCsv = Ui.Button("table", T("Nur Ausgaben (CSV) …", "Expenses only (CSV) …"));
     private IReadOnlyList<int> _years = [];
 
     public ExportPage()
     {
-        AutomationProperties.SetName(_year, "Jahr");
+        AutomationProperties.SetName(_year, T("Jahr", "Year"));
         _year.SelectionChanged += (_, _) => ShowYear();
         _contents.Themed("MatText.Muted");
         var tiles = new UniformGrid { Columns = 3, Children = { Spaced(_revenue), Spaced(_expenses), Spaced(_result) } };
@@ -41,14 +42,14 @@ public sealed class ExportPage : UserControl
             Spacing = 16,
             Children =
             {
-                new MatFormField { Label = "Jahr", Content = _year, HorizontalAlignment = HorizontalAlignment.Left },
+                new MatFormField { Label = T("Jahr", "Year"), Content = _year, HorizontalAlignment = HorizontalAlignment.Left },
                 tiles,
-                Ui.Card(new StackPanel { Spacing = 8, Children = { new TextBlock { Text = "In der ZIP-Datei", FontWeight = FontWeight.SemiBold }, _contents } }),
+                Ui.Card(new StackPanel { Spacing = 8, Children = { new TextBlock { Text = T("In der ZIP-Datei", "In the ZIP file"), FontWeight = FontWeight.SemiBold }, _contents } }),
             },
         };
         _export.Click += async (_, _) => await ExportAsync();
-        _invoicesCsv.Click += async (_, _) => await CsvAsync("Rechnungen", year => ReportService.InvoicesCsv(DocumentService.List(false, year: year).Where(document => !document.IsDraft).OrderBy(document => document.Number, StringComparer.Ordinal)));
-        _expensesCsv.Click += async (_, _) => await CsvAsync("Ausgaben", year => ReportService.ExpensesCsv(ExpenseService.List(year).OrderBy(expense => expense.Date)));
+        _invoicesCsv.Click += async (_, _) => await CsvAsync(T("Rechnungen speichern", "Save invoices"), "Rechnungen", year => ReportService.InvoicesCsv(DocumentService.List(false, year: year).Where(document => !document.IsDraft).OrderBy(document => document.Number, StringComparer.Ordinal)));
+        _expensesCsv.Click += async (_, _) => await CsvAsync(T("Ausgaben speichern", "Save expenses"), "Ausgaben", year => ReportService.ExpensesCsv(ExpenseService.List(year).OrderBy(expense => expense.Date)));
         _frame.Body = PageFrame.FormBody(body, 900);
         _frame.SetFooter(new ActionBar { Children = { _export, _invoicesCsv, _expensesCsv } });
         Content = _frame;
@@ -80,7 +81,7 @@ public sealed class ExportPage : UserControl
         _export.IsEnabled = _invoicesCsv.IsEnabled = _expensesCsv.IsEnabled = has;
         if (Year is not { } year)
         {
-            _contents.Text = "Noch keine Rechnungen oder Ausgaben.";
+            _contents.Text = T("Noch keine Rechnungen oder Ausgaben.", "No invoices or expenses yet.");
             return;
         }
 
@@ -90,8 +91,16 @@ public sealed class ExportPage : UserControl
         _result.Show(BillCells.Money(overview.Revenue - overview.Expenses));
         var invoices = DocumentService.List(false, year: year).Count(document => !document.IsDraft);
         var expenses = ExpenseService.List(year);
-        _contents.Text = $"Rechnungen.csv mit {invoices} {(invoices == 1 ? "Rechnung" : "Rechnungen")} und ihre PDFs · Ausgaben.csv mit {expenses.Count} {(expenses.Count == 1 ? "Ausgabe" : "Ausgaben")} " +
-                         $"und {expenses.Sum(expense => expense.Receipts.Count)} Belegen · Übersicht.csv mit Umsatz, Ausgaben und Ergebnis je Monat.";
+        var receipts = expenses.Sum(expense => expense.Receipts.Count);
+        // the names of the files in the ZIP stay German (ReportService writes them so)
+        _contents.Text = (invoices == 1
+                             ? T("Rechnungen.csv mit 1 Rechnung und ihre PDFs", "Rechnungen.csv with 1 invoice and its PDF")
+                             : F("Rechnungen.csv mit {0} Rechnungen und ihre PDFs", "Rechnungen.csv with {0} invoices and their PDFs", invoices))
+                         + (expenses.Count == 1
+                             ? T(" · Ausgaben.csv mit 1 Ausgabe ", " · Ausgaben.csv with 1 expense ")
+                             : F(" · Ausgaben.csv mit {0} Ausgaben ", " · Ausgaben.csv with {0} expenses ", expenses.Count))
+                         + F("und {0} Belegen · Übersicht.csv mit Umsatz, Ausgaben und Ergebnis je Monat.",
+                             receipts == 1 ? "and 1 receipt · Übersicht.csv with revenue, expenses and result per month." : "and {0} receipts · Übersicht.csv with revenue, expenses and result per month.", receipts);
     }
 
     private async Task ExportAsync()
@@ -101,7 +110,7 @@ public sealed class ExportPage : UserControl
             return;
         }
 
-        var file = await FilePicker.SaveAsync(this, "Export speichern", $"{AppInfo.DisplayName} {LibraryService.Current?.Name} {year}.zip", "ZIP-Datei", ".zip", SettingsService.Get().ExportFolder);
+        var file = await FilePicker.SaveAsync(this, T("Export speichern", "Save export"), $"{AppInfo.DisplayName} {LibraryService.Current?.Name} {year}.zip", T("ZIP-Datei", "ZIP file"), ".zip", SettingsService.Get().ExportFolder);
         if (file is null)
         {
             return;
@@ -117,21 +126,22 @@ public sealed class ExportPage : UserControl
         _export.IsEnabled = true;
         if (count >= 0 && File.Exists(file))
         {
-            _frame.Message.Show($"Exportiert: {Path.GetFileName(file)} mit {count} Dateien.", InfoSeverity.Success);
+            _frame.Message.Show(F("Exportiert: {0} mit {1} Dateien.", "Exported: {0} with {1} files.", Path.GetFileName(file), count), InfoSeverity.Success);
         }
     }
 
-    private async Task CsvAsync(string name, Func<int, string> csv)
+    /// <summary>One CSV of a year: <paramref name="title"/> for the dialog, <paramref name="name"/> the German file name as in the ZIP.</summary>
+    private async Task CsvAsync(string title, string name, Func<int, string> csv)
     {
         if (Year is not { } year)
         {
             return;
         }
 
-        var file = await FilePicker.SaveAsync(this, $"{name} speichern", $"{name} {year}.csv", "CSV (Excel)", ".csv", SettingsService.Get().ExportFolder);
+        var file = await FilePicker.SaveAsync(this, title, $"{name} {year}.csv", "CSV (Excel)", ".csv", SettingsService.Get().ExportFolder);
         if (file is not null)
         {
-            await PageActions.RunAsync(_frame.Message, () => File.WriteAllTextAsync(file, csv(year), new System.Text.UTF8Encoding(true)), $"Gespeichert: {Path.GetFileName(file)}");
+            await PageActions.RunAsync(_frame.Message, () => File.WriteAllTextAsync(file, csv(year), new System.Text.UTF8Encoding(true)), F("Gespeichert: {0}", "Saved: {0}", Path.GetFileName(file)));
         }
     }
 

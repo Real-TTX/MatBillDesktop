@@ -35,7 +35,7 @@ internal sealed class FolderSource(Library library, Guid deviceId, string device
         if (Library.Kind == LibraryKind.NetworkShare)
         {
             var address = NetworkShares.Parse(Library.ShareAddress)
-                ?? throw new StorageException(StorageErrorKind.Unreachable, $"„{Library.ShareAddress}“ ist keine Adresse einer Freigabe.");
+                ?? throw new StorageException(StorageErrorKind.Unreachable, F("„{0}“ ist keine Adresse einer Freigabe.", "“{0}” isn’t the address of a share.", Library.ShareAddress));
             _root = await NetworkShares.ConnectAsync(address, Library.UserName, password, Library.Id, cancellationToken);
         }
         else
@@ -50,7 +50,7 @@ internal sealed class FolderSource(Library library, Guid deviceId, string device
 
         if (!Directory.Exists(_root))
         {
-            throw new StorageException(StorageErrorKind.Unreachable, $"Der Ordner „{_root}“ ist nicht erreichbar.");
+            throw new StorageException(StorageErrorKind.Unreachable, F("Der Ordner „{0}“ ist nicht erreichbar.", "The folder “{0}” can’t be reached.", _root));
         }
 
         // a library of a newer MatBill (a newer format) is only read: this one does not know what the newer one writes
@@ -94,7 +94,7 @@ internal sealed class FolderSource(Library library, Guid deviceId, string device
         var root = RootOrThrow;
         if (!Directory.Exists(root))
         {
-            throw new StorageException(StorageErrorKind.Unreachable, $"Der Ordner „{root}“ ist nicht erreichbar.");
+            throw new StorageException(StorageErrorKind.Unreachable, F("Der Ordner „{0}“ ist nicht erreichbar.", "The folder “{0}” can’t be reached.", root));
         }
 
         var known = index.Stamps();
@@ -235,12 +235,12 @@ internal sealed class FolderSource(Library library, Guid deviceId, string device
             var current = ReadRecord(LibraryLayout.ToLocal(root, existing.Path), IndexKindOf(record)) ?? existing.Record;
             if (current.Revision != expectedRevision)
             {
-                throw new BusinessException($"Das wurde inzwischen auf {Who(current)} geändert ({current.UpdatedAt.ToLocalTime():dd.MM.yyyy HH:mm}). Lade es neu und ändere es dann.");
+                throw new BusinessException(CoreLanguage.F("Das wurde inzwischen auf {0} geändert ({1:dd.MM.yyyy HH:mm}). Lade es neu und ändere es dann.", "This was changed on {0} in the meantime ({1:g}). Reload it and then change it.", Who(current), current.UpdatedAt.ToLocalTime()));
             }
         }
         else if (expectedRevision != 0)
         {
-            throw new BusinessException("Das gibt es in der Bibliothek nicht mehr – ein anderer Computer hat es gelöscht.");
+            throw new BusinessException(CoreLanguage.T("Das gibt es in der Bibliothek nicht mehr – ein anderer Computer hat es gelöscht.", "This no longer exists in the library – another computer deleted it."));
         }
 
         var saved = Stamped(record, expectedRevision + 1);
@@ -272,7 +272,7 @@ internal sealed class FolderSource(Library library, Guid deviceId, string device
             await Task.Run(() =>
             {
                 var root = RootOrThrow;
-                var entry = index.Entry(record.Id) ?? throw new BusinessException("Das gibt es in der Bibliothek nicht mehr.");
+                var entry = index.Entry(record.Id) ?? throw new BusinessException(T("Das gibt es in der Bibliothek nicht mehr.", "This no longer exists in the library."));
                 var batch = Path.Combine(LibraryLayout.TrashDirectory(root), AppClock.Now.ToString(TrashStampFormat, CultureInfo.InvariantCulture));
                 foreach (var path in CompanionsOf(root, entry.Record, entry.Path).Prepend(entry.Path))
                 {
@@ -439,7 +439,7 @@ internal sealed class FolderSource(Library library, Guid deviceId, string device
                 var current = LibraryFiles.ReadJson<Company>(file);
                 if ((current?.Revision ?? 0) != expectedRevision)
                 {
-                    throw new BusinessException($"Die Firmendaten wurden inzwischen auf {current?.UpdatedBy} geändert. Lade sie neu und ändere sie dann.");
+                    throw new BusinessException(F("Die Firmendaten wurden inzwischen auf {0} geändert. Lade sie neu und ändere sie dann.", "The company details were changed on {0} in the meantime. Reload them and then change them.", current?.UpdatedBy));
                 }
 
                 var saved = company with { Revision = expectedRevision + 1, UpdatedAt = AppClock.Now, UpdatedBy = deviceName };
@@ -495,7 +495,7 @@ internal sealed class FolderSource(Library library, Guid deviceId, string device
             return await Task.Run(() =>
             {
                 var root = RootOrThrow;
-                var path = index.Entry(expense.Id)?.Path ?? throw new BusinessException("Speichere die Ausgabe zuerst.");
+                var path = index.Entry(expense.Id)?.Path ?? throw new BusinessException(T("Speichere die Ausgabe zuerst.", "Save the expense first."));
                 var extension = Path.GetExtension(sourceFile);
                 var number = 1;
                 string target;
@@ -518,9 +518,9 @@ internal sealed class FolderSource(Library library, Guid deviceId, string device
 
     public Task<string> GetReceiptFileAsync(LibraryIndex index, Expense expense, string name, CancellationToken cancellationToken)
     {
-        var path = index.Entry(expense.Id)?.Path ?? throw new BusinessException("Diese Ausgabe gibt es nicht mehr.");
+        var path = index.Entry(expense.Id)?.Path ?? throw new BusinessException(T("Diese Ausgabe gibt es nicht mehr.", "This expense no longer exists."));
         var file = LibraryLayout.ToLocal(RootOrThrow, LibraryLayout.Join(LibraryLayout.ParentOf(path), LibraryLayout.SafeName(name, expense.Id)));
-        return File.Exists(file) ? Task.FromResult(file) : throw new BusinessException($"Den Beleg „{name}“ gibt es nicht mehr.");
+        return File.Exists(file) ? Task.FromResult(file) : throw new BusinessException(F("Den Beleg „{0}“ gibt es nicht mehr.", "The receipt “{0}” no longer exists.", name));
     }
 
     public Task<bool> TryClaimRunAsync(Guid seriesId, DateOnly date, CancellationToken cancellationToken) => Task.Run(() =>
@@ -641,7 +641,7 @@ internal sealed class FolderSource(Library library, Guid deviceId, string device
         }
     }
 
-    private static string Who(IBillRecord record) => record.UpdatedBy.Length > 0 ? record.UpdatedBy : "einem anderen Computer";
+    private static string Who(IBillRecord record) => record.UpdatedBy.Length > 0 ? record.UpdatedBy : T("einem anderen Computer", "another computer");
 
     private static string StampOf(FileInfo file) => $"{file.Length}:{file.LastWriteTimeUtc.Ticks}";
 

@@ -79,8 +79,8 @@ public static class InvoiceMailService
                 if (status.Available)
                 {
                     return new MailWayInfo(MailWay.MatBill, status.Via == "matcloud"
-                        ? "Wird über MatBill gesendet (MatBill nutzt dafür seine MatCloud) und steht dort im Verlauf der Rechnung."
-                        : "Wird über MatBill gesendet (mit dem Mailserver aus MatBills Einstellungen) und steht dort im Verlauf der Rechnung.");
+                        ? T("Wird über MatBill gesendet (MatBill nutzt dafür seine MatCloud) und steht dort im Verlauf der Rechnung.", "Sent through MatBill (MatBill uses its MatCloud for this) and shown there in the invoice’s history.")
+                        : T("Wird über MatBill gesendet (mit dem Mailserver aus MatBills Einstellungen) und steht dort im Verlauf der Rechnung.", "Sent through MatBill (with the mail server from MatBill’s settings) and shown there in the invoice’s history."));
                 }
             }
             catch (Exception exception) when (exception is StorageException or BusinessException or HttpRequestException or TaskCanceledException)
@@ -98,19 +98,19 @@ public static class InvoiceMailService
                 var status = await client.GetMailStatusAsync(cancellationToken);
                 if (status.Available)
                 {
-                    return new MailWayInfo(MailWay.MatCloud, $"Wird über MatCloud gesendet: von {status.SenderAddress} mit dem Namen der Firma"
-                        + (replyTo is null ? "." : $", Antworten gehen an {replyTo}.") + $" Heute gesendet: {status.SentToday} von {status.DailyLimit}.");
+                    return new MailWayInfo(MailWay.MatCloud, F("Wird über MatCloud gesendet: von {0} mit dem Namen der Firma", "Sent through MatCloud: from {0} with the company’s name", status.SenderAddress)
+                        + (replyTo is null ? "." : F(", Antworten gehen an {0}.", ", replies go to {0}.", replyTo)) + F(" Heute gesendet: {0} von {1}.", " Sent today: {0} of {1}.", status.SentToday, status.DailyLimit));
                 }
 
-                return new MailWayInfo(MailWay.MailProgram, (status.Note ?? "Diese MatCloud versendet keine Mails.") + " Die Mail wird in deinem Mailprogramm geöffnet.");
+                return new MailWayInfo(MailWay.MailProgram, (status.Note ?? T("Diese MatCloud versendet keine Mails.", "This MatCloud doesn’t send mail.")) + T(" Die Mail wird in deinem Mailprogramm geöffnet.", " The mail opens in your mail program."));
             }
             catch (Exception exception) when (exception is CloudException or HttpRequestException or TaskCanceledException)
             {
-                return new MailWayInfo(MailWay.MailProgram, "MatCloud ist gerade nicht erreichbar. Die Mail wird in deinem Mailprogramm geöffnet.");
+                return new MailWayInfo(MailWay.MailProgram, T("MatCloud ist gerade nicht erreichbar. Die Mail wird in deinem Mailprogramm geöffnet.", "MatCloud can’t be reached right now. The mail opens in your mail program."));
             }
         }
 
-        return new MailWayInfo(MailWay.MailProgram, "Die Mail wird in deinem Mailprogramm geöffnet (mit MatCloud verbunden ginge sie direkt hinaus).");
+        return new MailWayInfo(MailWay.MailProgram, T("Die Mail wird in deinem Mailprogramm geöffnet (mit MatCloud verbunden ginge sie direkt hinaus).", "The mail opens in your mail program (connected to MatCloud it would go out directly)."));
     }
 
     /// <summary>
@@ -130,7 +130,7 @@ public static class InvoiceMailService
         var (to, cc) = Check(mail);
         if (session.Source is not MatBillSource matBill)
         {
-            throw new BusinessException("Diese Ablage liegt nicht in MatBill.");
+            throw new BusinessException(T("Diese Ablage liegt nicht in MatBill.", "This library isn’t in MatBill."));
         }
 
         var sent = await session.ChangeOneByOneAsync(() => matBill.SendMailAsync(session.Index, id, string.Join(", ", to), string.Join(", ", cc), mail.Subject.Trim(), mail.Text, session.Stopping));
@@ -149,7 +149,7 @@ public static class InvoiceMailService
         var document = Issued(id);
         var (to, cc) = Check(mail);
         var pdf = await DocumentService.PdfAsync(document);
-        using var client = CloudSyncService.ConnectedClient() ?? throw new BusinessException("Dieser Computer ist nicht mit MatCloud verbunden (Einstellungen › MatCloud).");
+        using var client = CloudSyncService.ConnectedClient() ?? throw new BusinessException(T("Dieser Computer ist nicht mit MatCloud verbunden (Einstellungen › MatCloud).", "This computer isn’t connected to MatCloud (Settings › MatCloud)."));
         var company = session.Index.Company;
         var message = new MailMessage
         {
@@ -177,7 +177,7 @@ public static class InvoiceMailService
         }
         catch (HttpRequestException)
         {
-            throw new BusinessException("MatCloud ist nicht erreichbar. Die Mail wurde nicht gesendet.");
+            throw new BusinessException(T("MatCloud ist nicht erreichbar. Die Mail wurde nicht gesendet.", "MatCloud can’t be reached. The mail wasn’t sent."));
         }
 
         return await MarkSentAsync(document, $"Per Mail an {string.Join(", ", to)} gesendet (MatCloud)");
@@ -233,8 +233,8 @@ public static class InvoiceMailService
 
     private static BillDocument Issued(Guid id)
     {
-        var document = DocumentService.Find(id) ?? throw new BusinessException("Dieses Dokument gibt es nicht mehr.");
-        return document.IsDraft ? throw new BusinessException("Stelle das Dokument zuerst aus – ein Entwurf wird nicht verschickt.") : document;
+        var document = DocumentService.Find(id) ?? throw new BusinessException(T("Dieses Dokument gibt es nicht mehr.", "This document no longer exists."));
+        return document.IsDraft ? throw new BusinessException(T("Stelle das Dokument zuerst aus – ein Entwurf wird nicht verschickt.", "Issue the document first – a draft isn’t sent.")) : document;
     }
 
     private static (IReadOnlyList<string> To, IReadOnlyList<string> Cc) Check(InvoiceMail mail, bool needsRecipient = true)
@@ -243,28 +243,28 @@ public static class InvoiceMailService
         var cc = AddressesOf(mail.Cc);
         if (needsRecipient && to.Count == 0)
         {
-            throw new BusinessException("An wen soll die Mail gehen?", "to");
+            throw new BusinessException(T("An wen soll die Mail gehen?", "Who should the mail go to?"), "to");
         }
 
         if (to.FirstOrDefault(address => !IsAddress(address)) is { } wrongTo)
         {
-            throw new BusinessException($"„{wrongTo}“ ist keine Mailadresse.", "to");
+            throw new BusinessException(F("„{0}“ ist keine Mailadresse.", "“{0}” isn’t a mail address.", wrongTo), "to");
         }
 
         if (cc.FirstOrDefault(address => !IsAddress(address)) is { } wrongCc)
         {
-            throw new BusinessException($"„{wrongCc}“ ist keine Mailadresse.", "cc");
+            throw new BusinessException(F("„{0}“ ist keine Mailadresse.", "“{0}” isn’t a mail address.", wrongCc), "cc");
         }
 
         if (to.Count + cc.Count > MailContract.MaxRecipients)
         {
-            throw new BusinessException($"Höchstens {MailContract.MaxRecipients} Empfänger.", "to");
+            throw new BusinessException(F("Höchstens {0} Empfänger.", "At most {0} recipients.", MailContract.MaxRecipients), "to");
         }
 
         var subject = mail.Subject.Trim();
         if (subject.Length == 0 || subject.Length > MailContract.MaxSubjectLength || subject.Any(char.IsControl))
         {
-            throw new BusinessException($"Der Betreff braucht 1 bis {MailContract.MaxSubjectLength} Zeichen in einer Zeile.", "subject");
+            throw new BusinessException(F("Der Betreff braucht 1 bis {0} Zeichen in einer Zeile.", "The subject needs 1 to {0} characters on one line.", MailContract.MaxSubjectLength), "subject");
         }
 
         return (to, cc);

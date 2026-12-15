@@ -67,16 +67,16 @@ public static class CloudBackupService
         AccessPolicy.EnsureCloudAllowed();
         if (!CanBackUp(library))
         {
-            throw new BusinessException("Eine MatBill-Ablage sichert MatBill selbst; hier werden Ordner-, NAS- und Cloud-Ablagen gesichert.");
+            throw new BusinessException(T("Eine MatBill-Ablage sichert MatBill selbst; hier werden Ordner-, NAS- und Cloud-Ablagen gesichert.", "MatBill backs up a MatBill library itself; folder, NAS and cloud libraries are backed up here."));
         }
 
         var root = RootOf(library);
         if (!File.Exists(LibraryLayout.ManifestFile(root)))
         {
-            throw new BusinessException("Der Ordner der Ablage ist nicht erreichbar oder noch keine Ablage.");
+            throw new BusinessException(T("Der Ordner der Ablage ist nicht erreichbar oder noch keine Ablage.", "The library’s folder can’t be reached or isn’t a library yet."));
         }
 
-        using var client = CloudSyncService.ConnectedClient() ?? throw new BusinessException("Dieser Computer ist nicht mit MatCloud verbunden (Einstellungen › MatCloud).");
+        using var client = CloudSyncService.ConnectedClient() ?? throw new BusinessException(T("Dieser Computer ist nicht mit MatCloud verbunden (Einstellungen › MatCloud).", "This computer isn’t connected to MatCloud (Settings › MatCloud)."));
         var zip = Path.Combine(Path.GetTempPath(), $"matbill-backup-{Guid.NewGuid():N}.zip");
         try
         {
@@ -101,7 +101,7 @@ public static class CloudBackupService
     public static async Task<IReadOnlyList<CloudBackup>> ListAsync(CancellationToken cancellationToken = default)
     {
         AccessPolicy.EnsureCloudAllowed();
-        using var client = CloudSyncService.ConnectedClient() ?? throw new BusinessException("Dieser Computer ist nicht mit MatCloud verbunden (Einstellungen › MatCloud).");
+        using var client = CloudSyncService.ConnectedClient() ?? throw new BusinessException(T("Dieser Computer ist nicht mit MatCloud verbunden (Einstellungen › MatCloud).", "This computer isn’t connected to MatCloud (Settings › MatCloud)."));
         try
         {
             return [.. (await client.ListBackupsAsync(cancellationToken)).Items.Select(Of)];
@@ -125,16 +125,16 @@ public static class CloudBackupService
         AccessPolicy.EnsureCloudAllowed();
         if (name.Trim().Length == 0)
         {
-            throw new BusinessException("Wie soll die wiederhergestellte Ablage heißen?", "name");
+            throw new BusinessException(T("Wie soll die wiederhergestellte Ablage heißen?", "What should the restored library be called?"), "name");
         }
 
-        var target = Path.GetFullPath(folder.Trim().Length == 0 ? throw new BusinessException("Wähle einen leeren Ordner.", "folder") : folder);
+        var target = Path.GetFullPath(folder.Trim().Length == 0 ? throw new BusinessException(T("Wähle einen leeren Ordner.", "Choose an empty folder."), "folder") : folder);
         if (Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any())
         {
-            throw new BusinessException("Der Ordner ist nicht leer. Eine Sicherung wird nur in einen leeren Ordner zurückgeholt.", "folder");
+            throw new BusinessException(T("Der Ordner ist nicht leer. Eine Sicherung wird nur in einen leeren Ordner zurückgeholt.", "The folder isn’t empty. A backup is only restored into an empty folder."), "folder");
         }
 
-        using var client = CloudSyncService.ConnectedClient() ?? throw new BusinessException("Dieser Computer ist nicht mit MatCloud verbunden (Einstellungen › MatCloud).");
+        using var client = CloudSyncService.ConnectedClient() ?? throw new BusinessException(T("Dieser Computer ist nicht mit MatCloud verbunden (Einstellungen › MatCloud).", "This computer isn’t connected to MatCloud (Settings › MatCloud)."));
         var zip = Path.Combine(Path.GetTempPath(), $"matbill-restore-{Guid.NewGuid():N}.zip");
         try
         {
@@ -142,7 +142,7 @@ public static class CloudBackupService
             try
             {
                 info = (await client.ListBackupsAsync(cancellationToken)).Items.FirstOrDefault(b => b.Id == backupId)
-                       ?? throw new BusinessException("Diese Sicherung gibt es in MatCloud nicht mehr.");
+                       ?? throw new BusinessException(T("Diese Sicherung gibt es in MatCloud nicht mehr.", "This backup no longer exists in MatCloud."));
                 await using var file = new FileStream(zip, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous);
                 await client.DownloadBackupAsync(backupId, file, cancellationToken);
             }
@@ -155,7 +155,7 @@ public static class CloudBackupService
             {
                 if (!string.Equals(Convert.ToHexStringLower(await SHA256.HashDataAsync(check, cancellationToken)), info.Sha256, StringComparison.Ordinal))
                 {
-                    throw new BusinessException("Die Sicherung kam beschädigt an. Bitte noch einmal versuchen.");
+                    throw new BusinessException(T("Die Sicherung kam beschädigt an. Bitte noch einmal versuchen.", "The backup arrived damaged. Please try again."));
                 }
             }
 
@@ -188,12 +188,12 @@ public static class CloudBackupService
         var inside = Path.TrimEndingDirectorySeparator(target) + Path.DirectorySeparatorChar;
         if (!archive.Entries.Any(e => e.FullName == $"{LibraryLayout.DataFolder}/library.json"))
         {
-            throw new BusinessException("Diese Sicherung ist keine Ablage von MatBill.");
+            throw new BusinessException(T("Diese Sicherung ist keine Ablage von MatBill.", "This backup isn’t a MatBill library."));
         }
 
         if (archive.Entries.Any(e => !Path.GetFullPath(Path.Combine(target, e.FullName)).StartsWith(inside, StringComparison.Ordinal)))
         {
-            throw new BusinessException("Die Sicherung enthält Pfade außerhalb der Ablage und wird nicht zurückgeholt.");
+            throw new BusinessException(T("Die Sicherung enthält Pfade außerhalb der Ablage und wird nicht zurückgeholt.", "The backup contains paths outside the library and won’t be restored."));
         }
 
         Directory.CreateDirectory(target);
