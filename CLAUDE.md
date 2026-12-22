@@ -13,6 +13,7 @@ after what it is, the PDF beside it – with `.thixbill/` (manifest, journals pe
 library** (a local folder MatCloud mirrors file by file), on an **SMB share** (several computers at once) or in **MatBill** (its app API
 `/api/app/v1`: [docs/MATBILL-API.md](docs/MATBILL-API.md), MatBill `docs/APP-API.md`). **MatCloud** (sibling repository
 `../MatCloud`, app id `bill`, contract 1.29.0: the general sync, **mail** – a document goes out through MatBill (a MatBill library), else the cloud, else in the mail program – and **backups** of a library). UI in **German and English** (MatDesign docs/LANGUAGES.md: the system decides, the setting Sprache/Language in Allgemein overrides it at the next start), documents German whatever the program speaks; code, comments and identifiers English.
+The sign-in at MatCloud starts with `https://matcloud.info` (`CloudSyncService.DefaultServerUrl`) while no cloud was used yet; the address used before stays, also after signing out.
 
 Stack: **.NET 10**, C#. Desktop: **Avalonia 11.3** with **MatDesktop** (the desktop toolkit of MatDesign), SQLite (Microsoft.Data.Sqlite, only
 the list of libraries), **QuestPDF** (Community licence, set in `InvoicePdf`'s static constructor), **ZUGFeRD-csharp**, **PdfPig** – the same
