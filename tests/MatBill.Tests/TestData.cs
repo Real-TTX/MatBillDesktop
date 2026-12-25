@@ -22,6 +22,8 @@ internal sealed class TestData : IDisposable
         LibraryService.Close();
         Database.Close();
         TokenStore.UseMemoryForTests(true);
+        LauncherLink.Folder = Path.Combine(Folder, "launcher");
+        LauncherLink.Forget();
         CloudHandoff.Folder = Path.Combine(Folder, "handoff"); // never the sign-in a real MatLauncher left
         AccessPolicy.UsePolicyReaderForTests(_ => false);
         CloudClient.HandlerForTests = null;
@@ -102,9 +104,12 @@ internal sealed class TestData : IDisposable
         AccessPolicy.UsePolicyReaderForTests(null);
         TokenStore.UseMemoryForTests(false);
         CloudHandoff.Folder = CloudHandoff.DefaultFolder();
+        LauncherLink.Folder = LauncherLink.DefaultFolder();
+        LauncherLink.Forget();
         SettingsStore.Reset();
         AppPaths.UseDirectoryForTests(null);
         AppInfo.UseMachineNameForTests(null);
+        AppInfo.Pin(null);
         AppClock.Pin(null);
         try
         {
@@ -113,5 +118,27 @@ internal sealed class TestData : IDisposable
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
         }
+    }
+}
+
+/// <summary>Where the sources are, for the tests that read them: the folder of MatBill.slnx above the test run.</summary>
+internal static class Repository
+{
+    public static string Root { get; } = Find();
+
+    /// <summary>A file of the repository with LF line ends, whatever git made of them.</summary>
+    public static string Read(params string[] path) => File.ReadAllText(Path.Combine([Root, .. path])).Replace("\r\n", "\n", StringComparison.Ordinal);
+
+    private static string Find()
+    {
+        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
+        {
+            if (File.Exists(Path.Combine(folder.FullName, "MatBill.slnx")))
+            {
+                return folder.FullName;
+            }
+        }
+
+        throw new DirectoryNotFoundException("MatBill.slnx was not found above " + AppContext.BaseDirectory);
     }
 }
