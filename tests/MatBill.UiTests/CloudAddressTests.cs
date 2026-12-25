@@ -26,7 +26,7 @@ public sealed class CloudAddressTests
         }
         finally
         {
-            Close(window);
+            WindowTests.Close(window);
         }
     }
 
@@ -50,7 +50,7 @@ public sealed class CloudAddressTests
         }
         finally
         {
-            Close(window);
+            WindowTests.Close(window);
         }
 
         window = Open(); // the next start
@@ -60,7 +60,7 @@ public sealed class CloudAddressTests
         }
         finally
         {
-            Close(window);
+            WindowTests.Close(window);
         }
     }
 
@@ -71,12 +71,6 @@ public sealed class CloudAddressTests
         window.ShowSettings(SettingsPage.CloudTab);
         Settle(window);
         return window;
-    }
-
-    private static void Close(MainWindow window)
-    {
-        window.IsExiting = true;
-        window.Close();
     }
 
     private static void Settle(Window window)

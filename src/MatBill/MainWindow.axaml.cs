@@ -512,7 +512,9 @@ public partial class MainWindow : MatWindow
     {
         // The X (and Alt+F4) only hides: MatBill keeps running in the tray / menu bar – unless "Anwendung ins Tray minimieren" is off: then
         // it ends.
-        if (!IsExiting)
+        // The system logs off or restarts, or "Beenden" in the Dock: a window that stays open would refuse that for the whole computer.
+        var programEnds = IsExiting || e.CloseReason is WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown;
+        if (!programEnds)
         {
             e.Cancel = true;
             CloseToTrayOrExit();

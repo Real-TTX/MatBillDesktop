@@ -17,6 +17,14 @@ public static class TestApp
     /// <summary>What late work of a test threw on the dispatcher (it never takes the next test with it).</summary>
     public static List<Exception> LateErrors { get; } = [];
 
+    /// <summary>Nothing a handler threw on the dispatcher went unseen.</summary>
+    public static void AssertNoLateErrors()
+    {
+        var errors = LateErrors.Select(error => error.ToString()).ToList();
+        LateErrors.Clear();
+        Assert.True(errors.Count == 0, "A handler threw on the dispatcher:\n" + string.Join("\n", errors));
+    }
+
     // A dispatcher whose test ended must not stay the context of the thread (the next test would wait for it for ever), and an exception of late work is
     // taken, not thrown into the next test – see the hang patterns of the Thix apps.
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>()
@@ -30,7 +38,10 @@ public static class TestApp
         });
 }
 
-/// <summary>A UI test's own world: a temporary data folder, the token store in memory, no policies, no cloud, the dialogs of the system answered by the test.</summary>
+/// <summary>
+/// A UI test's own world: a temporary data folder, the token store in memory, no policies, no cloud, no launcher, the dialogs of the system answered by the test. Its end fails
+/// the test when a handler threw on the dispatcher, so no test can forget to look.
+/// </summary>
 internal sealed class TestData : IDisposable
 {
     public TestData()
@@ -41,6 +52,8 @@ internal sealed class TestData : IDisposable
         Database.Close();
         AppPaths.UseDirectoryForTests(Path.Combine(Folder, "data"));
         SettingsStore.Reset();
+        LauncherLink.Folder = Path.Combine(Folder, "launcher");
+        LauncherLink.Forget();
         SettingsService.Update(settings => settings with { WatchIntervalSeconds = 3600 });
         TokenStore.UseMemoryForTests(true);
         CloudHandoff.Folder = Path.Combine(Folder, "handoff");
@@ -138,8 +151,11 @@ internal sealed class TestData : IDisposable
         AutostartService.UseInMemoryEntry(null);
         TokenStore.UseMemoryForTests(false);
         CloudHandoff.Folder = CloudHandoff.DefaultFolder();
+        LauncherLink.Folder = LauncherLink.DefaultFolder();
+        LauncherLink.Forget();
         SettingsStore.Reset();
         AppPaths.UseDirectoryForTests(null);
+        AppInfo.Pin(null);
         AppClock.Pin(null);
         try
         {
@@ -148,6 +164,8 @@ internal sealed class TestData : IDisposable
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
         }
+
+        TestApp.AssertNoLateErrors();
     }
 }
 

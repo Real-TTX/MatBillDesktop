@@ -61,8 +61,7 @@ public sealed class TitleBarTests : IDisposable
         Check("system");
 
         Assert.All(steps, step => Assert.EndsWith(": visible", step));
-        window.IsExiting = true;
-        window.Close();
+        WindowTests.Close(window);
     }
 
     [AvaloniaFact]
@@ -76,8 +75,7 @@ public sealed class TitleBarTests : IDisposable
         await TestData.SettleAsync();
         Assert.False(window.IsSidebarCollapsed);
         Assert.True(WordMark(window)!.IsEffectivelyVisible);
-        window.IsExiting = true;
-        window.Close();
+        WindowTests.Close(window);
     }
 
     private static TextBlock? WordMark(Window window) => window.GetVisualDescendants().OfType<TextBlock>()
