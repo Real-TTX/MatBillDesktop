@@ -106,6 +106,7 @@ public partial class MainWindow : MatWindow
         SettingsService.Changed += (_, _) => Ui.Post(RefreshCloudStatus);
         Closed += (_, _) =>
         {
+            _sizeTimer.Stop(); // a closed window writes nothing any more
             LibraryService.CurrentChanged -= OnLibrary;
             LibraryService.Changed -= OnLibrary;
             LibraryService.ListChanged -= OnLibrary;

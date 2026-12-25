@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Threading;
@@ -44,6 +45,12 @@ public static class TestApp
 /// </summary>
 internal sealed class TestData : IDisposable
 {
+    /// <summary>The data folder outside a test's own world: what comes too late writes here, never into the real MatBill folder of the computer.</summary>
+    private static readonly string Outside = Path.Combine(Path.GetTempPath(), "matbill-uitests", "outside");
+
+    [ModuleInitializer]
+    internal static void StayAwayFromRealData() => AppPaths.UseDirectoryForTests(Outside);
+
     public TestData()
     {
         Folder = Path.Combine(Path.GetTempPath(), "matbill-uitests", Guid.NewGuid().ToString("N"));
@@ -154,7 +161,7 @@ internal sealed class TestData : IDisposable
         LauncherLink.Folder = LauncherLink.DefaultFolder();
         LauncherLink.Forget();
         SettingsStore.Reset();
-        AppPaths.UseDirectoryForTests(null);
+        AppPaths.UseDirectoryForTests(Outside);
         AppInfo.Pin(null);
         AppClock.Pin(null);
         try

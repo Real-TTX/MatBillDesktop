@@ -137,6 +137,17 @@ public sealed class WindowTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_closed_window_writes_no_settings_any_more()
+    {
+        var window = await TestData.WindowAsync();
+        window.Width = 1000; // the size is remembered a moment later
+        await TestData.SettleAsync(1);
+        Close(window);
+        await TestData.SettleAsync(50);
+        Assert.Equal(1320, SettingsService.Get().WindowWidth);
+    }
+
+    [AvaloniaFact]
     public async Task An_error_of_a_handler_fails_the_test_that_caused_it()
     {
         var forgetful = new TestData();
