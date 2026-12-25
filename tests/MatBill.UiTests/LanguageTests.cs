@@ -6,7 +6,9 @@ using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using MatDesktop;
 using MatBill.Core.Business;
+using MatBill.Core.Infrastructure;
 using MatBill.Core.Models;
+using MatBill.Dialogs;
 using MatBill.Pages;
 
 namespace MatBill.UiTests;
@@ -16,7 +18,7 @@ namespace MatBill.UiTests;
 public sealed class LanguageCollection;
 
 /// <summary>
-/// MatBill in English (MatDesign docs/LANGUAGES.md, section 6): every page, tab and form of the main window, opened with the sample library, shows no German text:
+/// MatBill in English (MatDesign docs/LANGUAGES.md, section 6): every page, tab and form of the main window, opened with the sample library, shows no German text, nor does the dialog after a crash or a hang with its report:
 /// no ä, ö, ü or ß and none of the German words of <see cref="GermanWord"/>. The texts read are what a person reads or hears: the text of a text block, the content and header of a
 /// control, a watermark, a tooltip, the name for a screen reader, the title, description, label and hint of MatDesktop's rows and fields. The samples themselves and every business document
 /// (an invoice is German whatever the program speaks) are data of the library and stay as they are: <see cref="IsData"/>.
@@ -45,7 +47,7 @@ public sealed partial class LanguageTests : IDisposable
         _data.Dispose();
     }
 
-    [GeneratedRegex(@"[äöüÄÖÜß]|\b(?:und|oder|nicht|kein|keine|keinen|mit|ohne|für|bei|auf|von|vom|zum|zur|der|die|das|den|dem|des|ist|sind|wird|werden|alle|Rechnung|Rechnungen|Angebot|Angebote|Gutschrift|Kunde|Kunden|Ausgabe|Ausgaben|Serie|Serien|Positionen|Menge|Einheit|Netto|Brutto|Summe|Bezahlt|Offen|Entwurf|Firma|Bibliothek|Einstellungen|Speichern|Zurück|Abbrechen|Ordner|Datei|Dateien|Neu|Strg|Uhr|Anmelden|Trennen|Verbindungen?)\b")]
+    [GeneratedRegex(@"[äöüÄÖÜß]|\b(?:und|oder|nicht|kein|keine|keinen|mit|ohne|für|bei|auf|von|vom|zum|zur|der|die|das|den|dem|des|ist|sind|wird|werden|alle|Rechnung|Rechnungen|Angebot|Angebote|Gutschrift|Kunde|Kunden|Ausgabe|Ausgaben|Serie|Serien|Positionen|Menge|Einheit|Netto|Brutto|Summe|Bezahlt|Offen|Entwurf|Firma|Bibliothek|Einstellungen|Speichern|Zurück|Abbrechen|Ordner|Datei|Dateien|Neu|Strg|Uhr|Anmelden|Trennen|Verbindungen?|wurde|Zeit|Sekunden|Danach)\b")]
     private static partial Regex GermanWord();
 
     [AvaloniaFact]
@@ -57,10 +59,10 @@ public sealed partial class LanguageTests : IDisposable
         var found = new SortedSet<string>(StringComparer.Ordinal);
         var window = await TestData.WindowAsync();
 
-        async Task Look(string where, int rounds = 2)
+        async Task Look(string where, int rounds = 2, Window? at = null)
         {
             await TestData.SettleAsync(rounds);
-            foreach (var text in TextsOf(window))
+            foreach (var text in TextsOf(at ?? window))
             {
                 if (!Allowed.Contains(text) && !IsData(text, data) && GermanWord().IsMatch(AllowedParts.Aggregate(text, (rest, part) => rest.Replace(part, "", StringComparison.Ordinal))))
                 {
@@ -121,7 +123,15 @@ public sealed partial class LanguageTests : IDisposable
         window.ShowAbout();
         await Look("About");
 
-        window.Close();
+        // MatBill hung last time: the dialog shows the whole report
+        var report = ProblemReports.WriteHang(TimeSpan.FromSeconds(9), withDump: false)!;
+        ProblemReports.AppendRecovery(report, TimeSpan.FromSeconds(12));
+        var dialog = ProblemReportDialog.ShowUnseen()!;
+        await TestData.SettleAsync(4);
+        Assert.Contains(TextsOf(dialog), text => text.Contains("MatBill did not respond for 9 seconds.", StringComparison.Ordinal));
+        await Look("Problem report", at: dialog);
+        dialog.Close();
+        WindowTests.Close(window);
         Assert.True(found.Count == 0, "German texts in the English program:\n" + string.Join("\n", found));
     }
 
@@ -239,6 +249,7 @@ public sealed partial class LanguageTests : IDisposable
                 break;
             case TextBox box:
                 yield return box.Watermark;
+                yield return box.IsReadOnly ? box.Text : null; // a text of the program, not of the person
                 break;
             case MatSettingRow row:
                 yield return row.Title;

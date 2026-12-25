@@ -12,7 +12,7 @@ public sealed record ProblemReport(string FilePath, DateTime Time, bool IsHang, 
 ///  - an unhandled exception on any thread is written to logs/crash-*.txt (version, system, thread, the whole exception)
 ///    and, on Windows, shown at once in a message box (Ctrl+C there copies the text);
 ///  - a hang (the UI thread does not answer, App's watchdog) goes to logs/hang-*.txt, on Windows with a memory dump
-///    hang-*.dmp next to it (only the newest one is kept: it holds the memory of the process, the open analyses included,
+///    hang-*.dmp next to it (only the newest one is kept: it holds the memory of the process, the open library and the keys included,
 ///    and stays on this computer unless the user passes it on);
 ///  - the next start shows every report that has not been shown yet (<see cref="TakeUnseen"/>).
 /// Reports name exceptions and stacks, never the contents of files.
@@ -22,6 +22,15 @@ public static class ProblemReports
     private const string SeenMarker = "reports-seen.txt";
     private const int KeptReports = 20;
     private static int _installed;
+
+    internal static string CrashHeadline => T("MatBill wurde wegen eines unerwarteten Fehlers beendet.", "MatBill was closed because of an unexpected error.");
+
+    /// <summary>What lies in the memory dump beside a hang report: more than the report shows, so the person decides who gets it.</summary>
+    internal static string DumpNote => string.Join(Environment.NewLine,
+        T("Daneben liegt ein Speicherabbild (.dmp).", "A memory dump (.dmp) lies next to it."),
+        T("Es enthält den Speicher von MatBill, also auch Daten deiner Firma und Kunden und deine Zugänge (MatCloud, MatBill, Freigaben).",
+            "It holds the memory of MatBill, including data of your company and customers and your sign-ins (MatCloud, MatBill, shares)."),
+        T("Gib es nur weiter, wenn du das möchtest.", "Pass it on only if you want to."));
 
     /// <summary>Called first thing in Main: from then on no exception ends MatBill without a report.</summary>
     public static void Install(bool showMessageBox)
@@ -36,7 +45,7 @@ public static class ProblemReports
             var exception = e.ExceptionObject as Exception;
             var text = exception?.ToString() ?? e.ExceptionObject?.ToString() ?? "unknown error";
             Log.Error("Crash", exception);
-            var path = Write("crash", "MatBill wurde wegen eines unerwarteten Fehlers beendet.", text);
+            var path = Write("crash", CrashHeadline, text);
             if (showMessageBox && OperatingSystem.IsWindows())
             {
                 ShowMessageBox(exception, path);
@@ -55,12 +64,9 @@ public static class ProblemReports
     /// <summary>Writes a hang report (and on Windows a dump); returns the report file.</summary>
     public static string? WriteHang(TimeSpan blockedFor, bool withDump = true)
     {
-        var path = Write("hang", $"MatBill hat {blockedFor.TotalSeconds:0} Sekunden lang nicht reagiert (die Oberfläche war blockiert).",
-            string.Join(Environment.NewLine,
-                "Unter Windows liegt ein Speicherabbild dieses Moments als .dmp-Datei daneben.",
-                "Es enthält den Speicher von MatBill, also auch Datei- und Ordnernamen –",
-                "gib es nur weiter, wenn du das möchtest."));
-        if (withDump && path is not null && OperatingSystem.IsWindows())
+        withDump &= OperatingSystem.IsWindows();
+        var path = Write("hang", F("MatBill hat {0:0} Sekunden lang nicht reagiert.", "MatBill did not respond for {0:0} seconds.", blockedFor.TotalSeconds), withDump ? DumpNote : "");
+        if (withDump && path is not null)
         {
             WriteDump(Path.ChangeExtension(path, ".dmp"));
         }
@@ -68,12 +74,13 @@ public static class ProblemReports
         return path;
     }
 
-    /// <summary>Adds a line to a report (e.g. how long the hang lasted in the end).</summary>
-    public static void Append(string path, string line)
+    /// <summary>Adds to a hang report that MatBill answers again, and how long it was gone in all.</summary>
+    public static void AppendRecovery(string path, TimeSpan lasted)
     {
         try
         {
-            File.AppendAllText(path, line + Environment.NewLine, Encoding.UTF8);
+            File.AppendAllText(path, Environment.NewLine + F("Danach reagierte MatBill wieder (nach insgesamt {0:0} Sekunden).",
+                "MatBill then responded again (after {0:0} seconds in all).", lasted.TotalSeconds) + Environment.NewLine, Encoding.UTF8);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -121,7 +128,7 @@ public static class ProblemReports
             var text = new StringBuilder()
                 .AppendLine(headline)
                 .AppendLine()
-                .AppendLine($"Zeit:     {now:dd.MM.yyyy HH:mm:ss}")
+                .AppendLine(F("Zeit:     {0:dd.MM.yyyy HH:mm:ss}", "Time:     {0:yyyy-MM-dd HH:mm:ss}", now))
                 .AppendLine($"Version:  {AppInfo.Version} ({RuntimeInformation.RuntimeIdentifier})")
                 .AppendLine($"System:   {RuntimeInformation.OSDescription}, .NET {Environment.Version}")
                 .AppendLine($"Thread:   {Thread.CurrentThread.Name ?? Environment.CurrentManagedThreadId.ToString()}")
@@ -199,7 +206,7 @@ public static class ProblemReports
 
     private static void ShowMessageBox(Exception? exception, string? path)
     {
-        var text = T("MatBill wurde wegen eines unerwarteten Fehlers beendet.", "MatBill was closed because of an unexpected error.") + $"\n\n{exception?.GetType().FullName}: {exception?.Message}\n\n" +
+        var text = CrashHeadline + $"\n\n{exception?.GetType().FullName}: {exception?.Message}\n\n" +
                    (path is null ? "" : T("Der vollständige Bericht liegt hier:", "The full report is here:") + $"\n{path}\n\n") +
                    T("Strg+C kopiert diese Meldung.", "Ctrl+C copies this message.");
         const uint iconError = 0x10, topMost = 0x40000, setForeground = 0x10000;
