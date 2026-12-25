@@ -40,14 +40,16 @@ public partial class AboutPage : UserControl
         var result = UpdateService.LastResult;
         var available = result is { IsUpdateAvailable: true, Manifest: not null };
         UpdateTitle.Text = available ? F("Version {0} ist verfügbar", "Version {0} is available", result!.Manifest!.Version) : AppInfo.IsLocalBuild ? T("Lokaler Build", "Local build") : "Updates";
-        UpdateText.Text = available
+        UpdateText.Text = available && !result!.CanInstall
+            ? result.Message // MatBill cannot replace itself: how the person does it
+            : available
             ? T("Installieren dauert nur einen Moment, deine Bibliotheken und Rechnungen bleiben erhalten.", "Installing takes only a moment, your libraries and invoices are kept.")
             : AppInfo.IsLocalBuild
                 ? MatVersion.LocalNote(AppInfo.Channel)
                 : result is null
                     ? T("Noch nicht geprüft.", "Not checked yet.")
                     : F("{0} Zuletzt geprüft: {1}.", "{0} Last checked: {1}.", result.Message, UpdateService.LastCheck is { } last ? Controls.Formats.When(last) : "–");
-        UpdateLabel.Text = available ? T("Update installieren …", "Install update …") : T("Nach Updates suchen …", "Check for updates …");
+        UpdateLabel.Text = available && !result!.CanInstall ? T("Zu den Updates …", "Go to updates …") : available ? T("Update installieren …", "Install update …") : T("Nach Updates suchen …", "Check for updates …");
         if (available)
         {
             UpdateButton.Themed("MatButton.Primary");

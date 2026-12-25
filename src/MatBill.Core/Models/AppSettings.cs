@@ -67,6 +67,12 @@ public sealed record AppSettings
 
     public bool FirstStartDone { get; init; }
 
+    /// <summary>
+    /// The build an update was last started for. MatBill still being older than it means that the installation failed: this build is not installed
+    /// automatically again (UpdateService.MayInstallAutomatically), else MatBill would end and start over and over.
+    /// </summary>
+    public int AttemptedUpdateBuild { get; init; }
+
     public CloudSettings Cloud { get; init; } = new();
 }
 

@@ -30,7 +30,7 @@ public static class SettingsService
         return Save(_ => next);
     }
 
-    /// <summary>Things the app remembers by itself (window size, folded menu, first start): no configuration lock.</summary>
+    /// <summary>Things the app remembers by itself (window size, folded menu, first start, the last update it tried): no configuration lock.</summary>
     public static AppSettings Remember(Func<AppSettings, AppSettings> change)
     {
         var current = SettingsStore.Read();
@@ -44,6 +44,7 @@ public static class SettingsService
             CurrentLibraryId = next.CurrentLibraryId,
             ExportFolder = next.ExportFolder,
             CloudBackupTimes = next.CloudBackupTimes,
+            AttemptedUpdateBuild = next.AttemptedUpdateBuild,
         });
     }
 

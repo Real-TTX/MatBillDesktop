@@ -31,6 +31,7 @@ public partial class SettingsPage : UserControl
 
     private bool _isLoading;
     private UpdateManifest? _availableUpdate;
+    private string? _updateFailure;
     private CancellationTokenSource? _browserSignIn;
     private string? _browserAddress;
 
@@ -61,7 +62,6 @@ public partial class SettingsPage : UserControl
         CheckUpdatesSwitch.IsCheckedChanged += (_, _) => Apply(() => SettingsService.Update(settings => settings with { CheckForUpdates = CheckUpdatesSwitch.IsChecked == true }));
         AutoInstallSwitch.IsCheckedChanged += (_, _) => Apply(() => SettingsService.Update(settings => settings with { InstallUpdatesAutomatically = AutoInstallSwitch.IsChecked == true }));
 
-        UpdateCoordinator.Checked += (_, result) => ShowUpdateResult(result);
         Ui.WhileShown(this, Subscribe, Unsubscribe, Load);
         Load();
     }
@@ -81,16 +81,25 @@ public partial class SettingsPage : UserControl
     private void Subscribe()
     {
         SettingsService.Changed += OnSettingsChanged;
+        UpdateCoordinator.Checked += OnUpdateChecked;
         CloudSyncService.StatusChanged += OnCloudStatus;
     }
 
     private void Unsubscribe()
     {
         SettingsService.Changed -= OnSettingsChanged;
+        UpdateCoordinator.Checked -= OnUpdateChecked;
+        _updateFailure = null; // checks go on without this page
         CloudSyncService.StatusChanged -= OnCloudStatus;
     }
 
     private void OnSettingsChanged(object? sender, AppSettings settings) => Ui.Post(Load);
+
+    private void OnUpdateChecked(object? sender, UpdateCheckResult result) => Ui.Post(() =>
+    {
+        _updateFailure = null;
+        Load();
+    });
 
     private void OnCloudStatus(object? sender, SyncStatus status) => Ui.Post(LoadCloud);
 
@@ -142,9 +151,13 @@ public partial class SettingsPage : UserControl
                 _ => T("Lokaler Build – keine Updates", "Local build – no updates"),
             };
             LastCheckText.Text = UpdateService.LastCheck is { } last ? Formats.When(last) : "–";
-            CheckUpdateButton.IsEnabled = UpdateService.CanUpdate;
+            CheckUpdateButton.IsEnabled = UpdateService.CanUpdate && !UpdateProgress.IsVisible;
             CheckUpdatesSwitch.IsEnabled = AutoInstallSwitch.IsEnabled = UpdateService.CanUpdate && !locked;
             LauncherManagedCard.IsVisible = LauncherLink.IsManaged;
+            if (UpdateService.LastResult is { } result)
+            {
+                ShowUpdateResult(result);
+            }
 
             DataFolderRow.Description = AppPaths.DataDirectory;
             LoadCloud();
@@ -355,7 +368,7 @@ public partial class SettingsPage : UserControl
 
         Apply(() =>
         {
-            SettingsService.Update(current => new AppSettings { FirstStartDone = current.FirstStartDone, WindowWidth = current.WindowWidth, WindowHeight = current.WindowHeight });
+            SettingsService.Update(current => new AppSettings { FirstStartDone = current.FirstStartDone, WindowWidth = current.WindowWidth, WindowHeight = current.WindowHeight, AttemptedUpdateBuild = current.AttemptedUpdateBuild });
             PageMessage.Show(T("Die Einstellungen sind zurückgesetzt.", "The settings have been reset."), InfoSeverity.Success);
         });
     }
@@ -501,6 +514,7 @@ public partial class SettingsPage : UserControl
     private async void OnCheckUpdateClick(object? sender, RoutedEventArgs e)
     {
         CheckUpdateButton.IsEnabled = false;
+        _updateFailure = null;
         try
         {
             ShowUpdateResult(await UpdateCoordinator.CheckAsync());
@@ -519,7 +533,15 @@ public partial class SettingsPage : UserControl
     private void ShowUpdateResult(UpdateCheckResult result)
     {
         _availableUpdate = result.Manifest;
-        InstallUpdateButton.IsVisible = result.IsUpdateAvailable;
+        // where MatBill cannot replace itself the way is the button "Versionen auf GitHub"
+        InstallUpdateButton.IsVisible = result is { IsUpdateAvailable: true, CanInstall: true };
+        // why an installation failed stays until the next try or check: the page loads again after every changed setting
+        if (_updateFailure is not null)
+        {
+            UpdateMessage.Show(_updateFailure, InfoSeverity.Error);
+            return;
+        }
+
         UpdateMessage.Show(result.Message, result.IsUpdateAvailable ? InfoSeverity.Success : InfoSeverity.Info);
     }
 
@@ -530,17 +552,24 @@ public partial class SettingsPage : UserControl
             return;
         }
 
+        _updateFailure = null;
         InstallUpdateButton.IsEnabled = CheckUpdateButton.IsEnabled = false;
         UpdateProgress.IsVisible = true;
         try
         {
             await UpdateCoordinator.InstallAsync(_availableUpdate, new Progress<double>(value => UpdateProgress.Value = value));
         }
-        catch (Exception exception) when (exception is BusinessException or HttpRequestException or IOException)
+        catch (BusinessException exception)
         {
-            UpdateMessage.Show(F("Das Update ist fehlgeschlagen: {0}", "The update failed: {0}", exception.Message), InfoSeverity.Error);
-            InstallUpdateButton.IsEnabled = CheckUpdateButton.IsEnabled = true;
+            _updateFailure = F("Das Update ist fehlgeschlagen: {0}", "The update failed: {0}", exception.Message);
+            UpdateMessage.Show(_updateFailure, InfoSeverity.Error);
+        }
+        finally
+        {
+            InstallUpdateButton.IsEnabled = true;
+            CheckUpdateButton.IsEnabled = UpdateService.CanUpdate;
             UpdateProgress.IsVisible = false;
+            UpdateProgress.Value = 0;
         }
     }
 

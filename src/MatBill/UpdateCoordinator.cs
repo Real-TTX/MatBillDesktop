@@ -6,7 +6,7 @@ namespace MatBill;
 
 /// <summary>
 /// When to look for updates and what to do with one: check shortly after start and every 6 hours (when enabled),
-/// install on its own with "full auto update", otherwise only point to it (tray, settings).
+/// install on its own with "full auto update", otherwise only point to it (tray, settings) – also when MatBill cannot replace itself or this build failed before.
 /// </summary>
 internal static class UpdateCoordinator
 {
@@ -43,6 +43,10 @@ internal static class UpdateCoordinator
         App.Instance.ExitApplication();
     }
 
+    /// <summary>The background check installs this update itself; else MatBill only points to it.</summary>
+    public static bool InstallsWithoutAsking(UpdateManifest manifest) =>
+        SettingsService.Get().InstallUpdatesAutomatically && UpdateService.MayInstallAutomatically(manifest);
+
     private static async Task CheckInBackgroundAsync()
     {
         // The new version could not start while the display of a Mac sleeps: the update waits for it, and this one works through the night.
@@ -51,8 +55,13 @@ internal static class UpdateCoordinator
             return;
         }
 
-        var settings = SettingsService.Get();
-        if (!settings.CheckForUpdates)
+        await CheckAndInstallAsync();
+    }
+
+    /// <summary>The check of the background, whatever the display does.</summary>
+    internal static async Task CheckAndInstallAsync()
+    {
+        if (!SettingsService.Get().CheckForUpdates)
         {
             return;
         }
@@ -60,7 +69,7 @@ internal static class UpdateCoordinator
         try
         {
             var result = await CheckAsync();
-            if (result is { IsUpdateAvailable: true, Manifest: { } manifest } && settings.InstallUpdatesAutomatically)
+            if (result is { IsUpdateAvailable: true, Manifest: { } manifest } && InstallsWithoutAsking(manifest))
             {
                 Log.Info($"Full auto update: installing {manifest.Version}");
                 await InstallAsync(manifest);
