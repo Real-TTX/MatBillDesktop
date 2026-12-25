@@ -40,13 +40,14 @@ the value reads it as off, an autostart already set up stays).
     libraries without secrets, a cloud library carried file by file to another device and back, paths from the cloud never leaving the library,
     a removed library), the services of MatCloud against `FakeCloud` (`CloudServicesTests`: an invoice by mail through the cloud with its PDF and noted as sent,
     wrong addresses and a refusing cloud, the `.eml` for the mail program, a backup restored on another computer into a new folder library, a damaged or
-    foreign ZIP never unpacked), setup/autostart/updates (`PlatformTests`). No internet, no accounts. `RealCloudTests` runs only with
+    foreign ZIP never unpacked), setup/autostart/updates (`PlatformTests`), `UpdateChannelTests` (checksum, a package that was replaced meanwhile, an installation that
+    failed), `KeychainTests` (against a stand-in for `/usr/bin/security`), `ProblemReportTests`, `WorkflowTests` (who may write in the CI). No internet, no accounts. `RealCloudTests` runs only with
     `MATBILL_TEST_CLOUD=<address>|<user>|<password>` and `MATBILL_TEST_MAILPIT=<address>`: mail and backup against a real THROWAWAY MatCloud with Mailpit.
   - `tests/MatBill.UiTests`: the UI rendered headless (`WindowTests`: first start, an invoice written, previewed, issued and paid in parts,
     cancelling with a reason, a customer form, receipts becoming expenses, the company page with patterns and the sample paper, the menu with the
     years and the keys, the overview, a read-only library, every page light/dark, About from the version, no colour of its own, "Anwendung ins Tray
-    minimieren" off by default and turned on and off again, the setup's options; every test ends
-    with no exception a handler threw on the dispatcher – `TestApp.LateErrors`), `TitleBarTests`, `LibrarySignInTests` (the MatBill form signs in
+    minimieren" off by default and turned on and off again, the setup's options; a log-off or restart of the computer is never refused; every test ends
+    with no exception a handler threw on the dispatcher – `TestApp.LateErrors`, checked by the end of its `TestData`), `TitleBarTests`, `UpdateTests` (the page and the check in the background), `LibrarySignInTests` (the MatBill form signs in
     in the browser: code card, MatBill's page opened, the key taken; „In MatBill öffnen“ of the list and the form opens MatBill's web UI), `OpenInMatBillTests` (the item pages of a MatBill
     library against `FakeMatBill`, linked from MatBill.Tests: a customer and an invoice open `/Open/<kind>/<id>`; none for a new item or a folder library).
   Tests never touch real data, the Keychain, the registry or LaunchAgents (`TestData`). `SampleLibrary` (Core) makes "Nordlicht Design"
@@ -90,7 +91,7 @@ src/MatBill.Core      (no UI) models, business layer (static classes), library f
                        app API; the change feed with a cursor; German messages of MatBill's codes; a DELETE answers 204)
   Infrastructure/      LibraryIndex (records with path and file stamp in memory + index.json per library on this computer), AppStore (matbill.db:
                        the libraries with their protected secrets and sync state), AppPaths, AppInfo, AppClock (Today is a DateOnly), SettingsStore,
-                       TokenStore (DPAPI / Keychain), CloudClient, Log, ProblemReports
+                       TokenStore (DPAPI / Keychain: MacKeychain), CloudClient, Log, ProblemReports
   Platform/            NetworkShares (SMB connect on Windows, mount on macOS), StorageException, FileSystemActions, Windows/, Mac/
   Business/            LibraryService (CRUD of libraries, open, scan, watch loop: journals every WatchIntervalSeconds, a full scan every two minutes,
                        the due series every 30 minutes; CheckMatBillAsync; WebUrl = MatBill's web UI of a MatBill library, WebUrlOf(item) = the item's page there,
@@ -151,5 +152,11 @@ docs/                  FORMAT.md, MATBILL-API.md, images/ (snapshots)
   A control that is added to a panel more than once must be built once (Avalonia refuses a second parent: build action rows and views in the
   constructor and switch visibility). About opens from the version at the foot of the menu. No command palette.
 - Versioning: release `<major>.<minor>.<build>-<date>` (main), nightly `nightly-<build>-<date>` (dev), local `local-<date>`.
+- **Updates never start over by themselves**: MatBill remembers the build before it starts its installation (`AppSettings.AttemptedUpdateBuild`) and installs none automatically twice; where it
+  may not replace its own bundle (`MacAppBundle.CanReplace`) it downloads nothing and names the way (`UpdateCheckResult.CanInstall`).
+- A secret never goes onto a command line or into a log. macOS: `security -i` takes it from its standard input. Not `SecItemAdd`: its item belongs to the signature of one build, and an
+  app signed ad hoc has another one after every update, so macOS would ask each time.
+- CI (`.github/workflows/desktop.yml`): only the job `publish` may write, only the steps that restore have the token. macOS jobs of pushes run on the owner's Mac mini, those of pull
+  requests on GitHub. A fork can change that line in its pull request: what keeps it off the Mac mini is the approval its runs wait for, so look at changes to `.github/workflows` before approving.
 - Git: branches `main` (release) and `dev` (nightly). Commits only under the owner's name – no co-author trailers, no assistant names in commits,
   PRs or branch names.
