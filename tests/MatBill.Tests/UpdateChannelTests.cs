@@ -118,6 +118,7 @@ public sealed class UpdateChannelTests : IDisposable
         {
             var found = await UpdateService.CheckAsync();
             Assert.Equal((true, true, "Version 0.1.7 ist verfügbar."), (found.IsUpdateAvailable, found.CanInstall, found.Message));
+            Assert.False(found.HasFailed);
             Assert.True(UpdateService.MayInstallAutomatically(found.Manifest!));
             await UpdateService.DownloadAndStartInstallerAsync(found.Manifest!);
 
@@ -127,6 +128,7 @@ public sealed class UpdateChannelTests : IDisposable
             Assert.False(UpdateService.MayInstallAutomatically(again.Manifest!));
             Assert.Equal((true, true), (again.IsUpdateAvailable, again.CanInstall)); // by hand it may be tried again
             Assert.Contains("ließ sich nicht installieren", again.Message);
+            Assert.True(again.HasFailed); // the settings show it as a warning
         }
 
         using (UpdateService.UseHttpHandlerForTests(new Channel(Manifest(8, "0.1.8"))))

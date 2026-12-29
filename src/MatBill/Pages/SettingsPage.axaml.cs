@@ -542,7 +542,7 @@ public partial class SettingsPage : UserControl
             return;
         }
 
-        UpdateMessage.Show(result.Message, result.IsUpdateAvailable ? InfoSeverity.Success : InfoSeverity.Info);
+        UpdateMessage.Show(result.Message, result.HasFailed ? InfoSeverity.Warning : result.IsUpdateAvailable ? InfoSeverity.Success : InfoSeverity.Info);
     }
 
     private async void OnInstallUpdateClick(object? sender, RoutedEventArgs e)
