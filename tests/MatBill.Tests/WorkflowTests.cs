@@ -30,11 +30,11 @@ public sealed class WorkflowTests
     {
         Assert.DoesNotMatch(@"_TOKEN:|secrets\.|github\.token", Top);
         static bool Restores(string step) => step.Contains("dotnet restore", StringComparison.Ordinal) || step.Contains("dotnet publish", StringComparison.Ordinal);
-        Assert.Equal(4, Steps.Count(Restores)); // restore and publish, on Windows and on macOS
+        Assert.Equal(6, Steps.Count(Restores)); // restore and publish, on Windows, macOS and Linux
         Assert.All(Steps, step => Assert.Equal(Restores(step), step.Contains("NUGET_AUTH_TOKEN:", StringComparison.Ordinal)));
 
         var checkouts = Steps.Where(step => step.StartsWith("uses: actions/checkout@", StringComparison.Ordinal)).ToList();
-        Assert.Equal(4, checkouts.Count);
+        Assert.Equal(5, checkouts.Count);
         Assert.All(checkouts, step => Assert.Contains("persist-credentials: false", step));
     }
 }
