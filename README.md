@@ -2,7 +2,7 @@
 
 # MatBill
 
-**Rechnungen, Angebote und Ausgaben – für Windows und macOS.** Die Desktop-Schwester von MatBill: Rechnungen im Dokument-Editor,
+**Rechnungen, Angebote und Ausgaben – für Windows, macOS und Linux.** Die Desktop-Schwester von MatBill: Rechnungen im Dokument-Editor,
 E-Rechnung nach ZUGFeRD und XRechnung, Storno, Zahlungen, Serien, Ausgaben mit Belegen – und das alles als **lesbare Dateien** statt
 in einer Datenbank, die nur ein Computer lesen kann. Jede Rechnung ist eine JSON-Datei mit ihrem PDF daneben, sortiert nach Jahren
 (`Rechnungen/2026/RE-2026-0001 Beispiel GmbH.pdf`). Eine Bibliothek kann ein Ordner auf diesem Computer sein, eine **Cloud-Bibliothek**,
@@ -81,6 +81,7 @@ Alles im Detail: [docs/FORMAT.md](docs/FORMAT.md). MatBill als Bibliothek: [docs
 - **Windows**: `MatBillSetup.exe` aus den [Releases](https://github.com/Real-TTX/MatBillDesktop/releases) – das Programm ist sein eigenes
   Setup (Installieren, Aktualisieren, Entfernen), pro Benutzer, ohne Administratorrechte.
 - **macOS**: `MatBill-macOS-arm64.dmg` (Apple Silicon) oder `-x64.dmg` (Intel) – MatBill in „Programme“ ziehen.
+- **Linux** (x64): `MatBill-linux-x64.tar.gz` entpacken und `./install.sh` starten – ohne Root-Rechte; `./install.sh --remove` entfernt es wieder.
 - Auch über den **MatLauncher**.
 
 Kanäle: **Release** (`main`, `0.1.<Build>-<Datum>`), **Nightly** (`dev`, `nightly-<Build>-<Datum>`); lokale Builds heißen `local-<Datum>`.
