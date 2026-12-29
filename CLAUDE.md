@@ -4,7 +4,7 @@ Guidance for working in this repository. Keep it in sync with the code: update i
 
 ## What MatBill is
 
-An **invoicing app** for **Windows and macOS** (desktop app with a window; a tray / menu bar icon only with "Anwendung ins Tray minimieren",
+An **invoicing app** for **Windows, macOS and Linux** (desktop app with a window; a tray / menu bar icon only with "Anwendung ins Tray minimieren",
 off by default) – the desktop sister of MatBill
 (`../MatBill`): invoices, quotes and cancellation invoices with ZUGFeRD / XRechnung, payments, series, expenses with receipts, customers,
 products, the company, an export for the tax advisor. A **library** is a folder of human-readable files – every record a JSON file named
@@ -68,6 +68,11 @@ the value reads it as off, an autostart already set up stays).
 - `MATBILL_DATA_DIR=<folder>` runs an own instance with its own data (and its own device id: a second "computer").
 - `scripts/package-macos.sh` builds `MatBill.app`, the update zip and the dmg. Whether the app shows in the Dock is not in Info.plist:
   "Anwendung ins Tray minimieren" decides at run time (`TrayBehavior`).
+- **Linux** (x86-64): `scripts/package-linux.sh` builds `MatBill-linux-x64.tar.gz` with its `install.sh` (no root,
+  `~/.local/opt/MatBill`; the app's own values in `scripts/linux-app.conf`), `scripts/smoke-linux.sh` installs and starts it on an
+  empty desktop in the CI job `linux`. A share of the network is one the file manager has mounted (`LinuxShares`). The three scripts
+  and `LinuxApp.cs`, `LinuxShares.cs` are COPIES from MatLauncher (`tools/linux`; package, places and limits: its docs/LINUX.md):
+  never edit them here, change them there and run `node tools/linux/copy.mjs ../MatBillDesktop`.
 
 ## Map
 
