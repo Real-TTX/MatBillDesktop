@@ -18,7 +18,7 @@
                 <TextBlock FontSize="{DynamicResource Mat.FontSize2xl}" FontWeight="SemiBold">
                   <Run Text="Mat" /><Run Text="Bill" Foreground="{DynamicResource Mat.AccentText}" />
                 </TextBlock>
-                <TextBlock Text="{mat:T 'MatBill Desktop – für Windows und macOS', 'MatBill Desktop – for Windows and macOS'}" FontWeight="SemiBold" />
+                <TextBlock Text="{mat:T 'MatBill Desktop – für Windows, macOS und Linux', 'MatBill Desktop – for Windows, macOS and Linux'}" FontWeight="SemiBold" />
                 <TextBlock Text="{mat:T 'Rechnungen, Angebote und Ausgaben', 'Invoices, quotes and expenses'}" Theme="{StaticResource MatText.Muted}" />
                 <SelectableTextBlock x:Name="VersionText" FontSize="{DynamicResource Mat.FontSizeSm}" />
               </StackPanel>
@@ -37,7 +37,7 @@
               </Grid>
             </Border>
             <TextBlock TextWrapping="Wrap" LineHeight="21"
-                       Text="{mat:T 'MatBill Desktop ist MatBill für Windows und macOS: Es schreibt Rechnungen, Angebote und Stornorechnungen (mit E-Rechnung nach ZUGFeRD und XRechnung), führt Serien, Zahlungen und Ausgaben mit Belegen – ohne Datenbank, die nur ein Computer lesen kann: Jede Rechnung ist eine lesbare JSON-Datei mit ihrem PDF daneben, sortiert nach Jahren. Eine Bibliothek kann ein Ordner auf diesem Computer sein, eine Freigabe auf der NAS (mehrere Computer sehen dieselbe Ablage), eine Cloud-Bibliothek, die die MatCloud auf allen Geräten gleich hält, oder ein MatBill-Server.', 'MatBill Desktop is MatBill for Windows and macOS: it writes invoices, quotes and cancellation invoices (with e-invoices in ZUGFeRD and XRechnung), keeps recurring invoices, payments and expenses with receipts – without a database only one computer can read: every invoice is a readable JSON file with its PDF beside it, sorted by year. A library can be a folder on this computer, a share on the NAS (several computers see the same files), a cloud library that MatCloud keeps the same on all devices, or a MatBill server.'}" />
+                       Text="{mat:T 'MatBill Desktop ist MatBill für Windows, macOS und Linux: Es schreibt Rechnungen, Angebote und Stornorechnungen (mit E-Rechnung nach ZUGFeRD und XRechnung), führt Serien, Zahlungen und Ausgaben mit Belegen – ohne Datenbank, die nur ein Computer lesen kann: Jede Rechnung ist eine lesbare JSON-Datei mit ihrem PDF daneben, sortiert nach Jahren. Eine Bibliothek kann ein Ordner auf diesem Computer sein, eine Freigabe auf der NAS (mehrere Computer sehen dieselbe Ablage), eine Cloud-Bibliothek, die die MatCloud auf allen Geräten gleich hält, oder ein MatBill-Server.', 'MatBill Desktop is MatBill for Windows, macOS and Linux: it writes invoices, quotes and cancellation invoices (with e-invoices in ZUGFeRD and XRechnung), keeps recurring invoices, payments and expenses with receipts – without a database only one computer can read: every invoice is a readable JSON file with its PDF beside it, sorted by year. A library can be a folder on this computer, a share on the NAS (several computers see the same files), a cloud library that MatCloud keeps the same on all devices, or a MatBill server.'}" />
             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
               <TextBlock Text="{mat:T Kanal, Channel}" Theme="{StaticResource MatText.Muted}" Margin="0,3,24,3" />
               <TextBlock Grid.Column="1" x:Name="ChannelText" Margin="0,3" />
