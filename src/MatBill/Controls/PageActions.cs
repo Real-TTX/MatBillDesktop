@@ -1,3 +1,4 @@
+using MatBill.Core.Business;
 using MatBill.Core.Models;
 using MatBill.Core.Platform;
 
@@ -45,7 +46,7 @@ internal static class PageActions
     /// <summary>Writes a file (a PDF, an XML) to a temporary place and opens it with the program of the system.</summary>
     public static async Task OpenBytesAsync(byte[] bytes, string fileName)
     {
-        var folder = Path.Combine(Path.GetTempPath(), "MatBill");
+        var folder = LinuxFiles.TemporaryFolder("MatBill");
         Directory.CreateDirectory(folder);
         var file = Path.Combine(folder, fileName);
         await File.WriteAllBytesAsync(file, bytes);

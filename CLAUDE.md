@@ -71,7 +71,7 @@ the value reads it as off, an autostart already set up stays).
 - **Linux** (x86-64): `scripts/package-linux.sh` builds `MatBill-linux-x64.tar.gz` with its `install.sh` (no root,
   `~/.local/opt/MatBill`; the app's own values in `scripts/linux-app.conf`), `scripts/smoke-linux.sh` installs and starts it on an
   empty desktop in the CI job `linux`. A share of the network is one the file manager has mounted (`LinuxShares`). The three scripts
-  and `LinuxApp.cs`, `LinuxShares.cs` are COPIES from MatLauncher (`tools/linux`; package, places and limits: its docs/LINUX.md):
+  and `LinuxApp.cs`, `LinuxShares.cs`, `LinuxFiles.cs` (temporary files belong to one user; files and mails handed to other programs: one from the Snap Store sees neither /tmp nor a hidden folder) are COPIES from MatLauncher (`tools/linux`; package, places and limits: its docs/LINUX.md):
   never edit them here, change them there and run `node tools/linux/copy.mjs ../MatBillDesktop`.
 
 ## Map
@@ -110,7 +110,8 @@ src/MatBill.Core      (no UI) models, business layer (static classes), library f
                        cloud can send, else the mail program –, SendAsync(id, mail, way): through MatBill (POST /documents/{id}/mail: MatBill sends the stored PDF,
                        keeps it in the history, answers the document marked sent) or
                        MatCloud with the PDF, from the cloud's address with the company's name, Reply-To the company, then noted as sent; WriteForMailProgramAsync
-                       = an .eml with X-Unsent), CloudBackupService (the folder of a folder/share/cloud
+                       = an .eml with X-Unsent, OpenInMailProgramAsync opens it – on Linux LinuxFiles.OpenMail: Thunderbird takes the .eml, the others are told its parts and the PDF;
+                       `MATBILL_LIVE_MAIL=1` tries it on a Linux desktop –), CloudBackupService (the folder of a folder/share/cloud
                        library as one ZIP to MatCloud, by hand or daily (BackupToCloudDaily, CloudBackupTimes; run in the watch loop beside the series),
                        keep 10 per computer; RestoreAsync only into an empty folder, SHA-256 checked, paths checked, added as a new folder library),
                        AccessPolicy, SettingsService,

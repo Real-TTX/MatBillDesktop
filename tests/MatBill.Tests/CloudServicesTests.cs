@@ -112,6 +112,22 @@ public sealed class CloudServicesTests : IDisposable
         Assert.Empty(_cloud.SentMails);
     }
 
+    /// <summary>The real thing, only on request: MATBILL_LIVE_MAIL=1 on a Linux desktop opens an invoice in its mail program (Thunderbird, Evolution, KMail).</summary>
+    [Fact]
+    public async Task On_request_the_mail_program_of_a_Linux_desktop_opens_an_invoice()
+    {
+        if (!OperatingSystem.IsLinux() || Environment.GetEnvironmentVariable("MATBILL_LIVE_MAIL") != "1")
+        {
+            return;
+        }
+
+        await _data.OpenNewAsync();
+        var invoice = await IssuedInvoiceAsync();
+        var mail = InvoiceMailService.DraftOf(invoice) with { Cc = "chef@test.example" };
+        var file = await InvoiceMailService.WriteForMailProgramAsync(invoice.Id, mail);
+        await InvoiceMailService.OpenInMailProgramAsync(file, invoice.Id, mail, _ => Assert.Fail("not the way of Linux"));
+    }
+
     [Fact]
     public async Task A_library_is_backed_up_to_MatCloud_and_restored_into_a_new_folder_on_another_computer()
     {

@@ -715,8 +715,10 @@ public sealed class DocumentForm : UserControl
         var id = _document.Id;
         BillDocument? sent = null;
         string? file = null;
+        var written = draft;
         var done = await MailDialog.ShowAsync(Ui.WindowOf(this), _document, draft, way, async mail =>
         {
+            written = mail;
             if (way.Way != MailWay.MailProgram)
             {
                 sent = await InvoiceMailService.SendAsync(id, mail, way.Way);
@@ -737,9 +739,8 @@ public sealed class DocumentForm : UserControl
             _frame.Message.Show(F("Die Mail ist über {0} hinausgegangen und das Dokument als versendet vermerkt.", "The email went out through {0} and the document is marked as sent.",
                 way.Way == MailWay.MatBill ? "MatBill" : "MatCloud"), InfoSeverity.Success);
         }
-        else if (file is not null)
+        else if (file is not null && await PageActions.RunAsync(_frame.Message, () => InvoiceMailService.OpenInMailProgramAsync(file, id, written, Ui.OpenExternal)))
         {
-            Ui.OpenExternal(file);
             _frame.Message.Show(T("Die Mail ist in deinem Mailprogramm geöffnet. Nach dem Senden hier „Als versendet“ drücken.", "The email is open in your mail program. After sending it, click “Mark as sent” here."), InfoSeverity.Info);
         }
     }

@@ -193,11 +193,33 @@ public static class InvoiceMailService
         var document = Issued(id);
         var (to, cc) = Check(mail, needsRecipient: false);
         var pdf = await DocumentService.PdfAsync(document);
-        var directory = folder ?? Path.Combine(Path.GetTempPath(), "MatBill-Mail");
+        var directory = folder ?? LinuxFiles.TemporaryFolder("MatBill-Mail");
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, Path.ChangeExtension(FileNameOf(document), ".eml"));
         await File.WriteAllTextAsync(path, Eml(to, cc, mail.Subject.Trim(), mail.Text, FileNameOf(document), pdf), new UTF8Encoding(false));
         return path;
+    }
+
+    /// <summary>
+    /// Opens the mail that <see cref="WriteForMailProgramAsync"/> wrote. Windows and macOS have a program for the file (<paramref name="open"/>); on Linux the mail programs differ in what they
+    /// take, and some need the PDF as a file beside it.
+    /// </summary>
+    public static async Task OpenInMailProgramAsync(string file, Guid id, InvoiceMail mail, Action<string> open)
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            open(file);
+            return;
+        }
+
+        var document = Issued(id);
+        var (to, cc) = Check(mail, needsRecipient: false);
+        var pdf = Path.Combine(Path.GetDirectoryName(file)!, FileNameOf(document));
+        await File.WriteAllBytesAsync(pdf, await DocumentService.PdfAsync(document));
+        if (!await Task.Run(() => LinuxFiles.OpenMail(file, pdf, to, cc, mail.Subject.Trim(), mail.Text)))
+        {
+            throw new BusinessException(T("Auf diesem Computer ist kein Mailprogramm eingerichtet. Speichere die PDF und hänge sie an deine Mail.", "No mail program is set up on this computer. Save the PDF and attach it to your email."));
+        }
     }
 
     /// <summary>One plain address (no name, no line break), or false.</summary>
