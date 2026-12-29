@@ -205,8 +205,59 @@ jobs:
           path: artifacts/
           retention-days: 2
 
+  linux:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore
+        env:
+          NUGET_AUTH_TOKEN: ${{ github.token }}
+        run: dotnet restore MatBill.slnx
+
+      - name: Build
+        run: dotnet build MatBill.slnx -c Release --no-restore ${{ needs.version.outputs.props }}
+
+      # The same tests as on Windows, here on Linux.
+      - name: Test
+        timeout-minutes: 25
+        run: dotnet test MatBill.slnx -c Release --no-build --logger GitHubActions --blame-hang-timeout 10m
+
+      # Per architecture: the app, MatBill.app with dmg and zip (scripts/package-macos.sh).
+      - name: Publish and package (x64)
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet publish src/MatBill/MatBill.csproj -c Release -r linux-x64 --self-contained -o publish/linux-x64 ${{ needs.version.outputs.props }}
+          bash scripts/package-linux.sh publish/linux-x64 linux-x64 "${{ needs.version.outputs.version }}" artifacts
+
+      # installs the package in an empty home folder, starts the app on a virtual screen and removes it again
+      - name: Install, start and remove
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb dbus-x11 x11-utils imagemagick desktop-file-utils libsecret-1-0 > /dev/null
+          bash scripts/smoke-linux.sh "$(ls artifacts/*-linux-x64.tar.gz)" screenshots/start
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: artifacts/
+          retention-days: 2
+
   publish:
-    needs: [version, windows, macos]
+    needs: [version, windows, macos, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write   # the releases of the update channels
@@ -227,6 +278,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: macos
+          path: artifacts
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
           path: artifacts
 
       # The manifest the installed application reads for its update check (UpdateService) and MatLauncher for installing:
@@ -260,6 +316,17 @@ jobs:
           cp matbill-update.json thixbill-update.json
           ls -l
 
+      - name: Add the Linux package to the manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd artifacts
+          package=$(ls *-linux-x64.tar.gz)
+          for manifest in *-update.json; do
+            jq --arg file "$package" --arg sha "$(sha256sum "$package" | cut -d' ' -f1)" '.packages["linux-x64"] = { file: $file, sha256: $sha }' "$manifest" > manifest.tmp
+            mv manifest.tmp "$manifest"
+          done
+
       - uses: actions/upload-artifact@v4
         with:
           name: MatBill-${{ needs.version.outputs.version }}
@@ -284,7 +351,7 @@ jobs:
             gh release create "$tag" --target "$GITHUB_SHA" --title "$title" $prerelease \
               --notes "Neuester Build des Kanals ${channel}. Windows: MatBillSetup.exe installiert oder aktualisiert MatBill. macOS: MatBill-macOS-arm64.dmg (Apple Silicon) bzw. -x64.dmg (Intel) öffnen und MatBill in „Programme“ ziehen. Installierte Versionen aktualisieren sich von hier aus selbst."
           fi
-          gh release upload "$tag" artifacts/MatBillSetup.exe artifacts/MatBill-macOS-*.zip artifacts/MatBill-macOS-*.dmg --clobber
+          gh release upload "$tag" artifacts/MatBillSetup.exe artifacts/MatBill-macOS-*.zip artifacts/MatBill-macOS-*.dmg artifacts/*-linux-x64.tar.gz --clobber
           gh release upload "$tag" artifacts/matbill-update.json artifacts/thixbill-update.json --clobber
           gh release edit "$tag" --title "$title – $version"
           echo "Published $version to $tag"
