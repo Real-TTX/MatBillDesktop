@@ -90,7 +90,7 @@ public static class InvoiceMailService
         }
 
         var replyTo = CompanyAddress();
-        using var client = CloudSyncService.ConnectedClient();
+        using var client = await Task.Run(CloudSyncService.ConnectedClient, cancellationToken);
         if (client is not null)
         {
             try
@@ -149,7 +149,7 @@ public static class InvoiceMailService
         var document = Issued(id);
         var (to, cc) = Check(mail);
         var pdf = await DocumentService.PdfAsync(document);
-        using var client = CloudSyncService.ConnectedClient() ?? throw new BusinessException(T("Dieser Computer ist nicht mit MatCloud verbunden (Einstellungen › MatCloud).", "This computer isn’t connected to MatCloud (Settings › MatCloud)."));
+        using var client = await Task.Run(CloudSyncService.ConnectedClient, cancellationToken) ?? throw new BusinessException(T("Dieser Computer ist nicht mit MatCloud verbunden (Einstellungen › MatCloud).", "This computer isn’t connected to MatCloud (Settings › MatCloud)."));
         var company = session.Index.Company;
         var message = new MailMessage
         {
